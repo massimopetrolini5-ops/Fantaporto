@@ -109,6 +109,7 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 12px 16px; margin-bottom: 14px;
     }
+    .rank-meta { text-align: right; }
   </style>
 </head>
 <body>
@@ -153,7 +154,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>Classifica Generale</h2>
+        <h2>Classifica Generale e Media Giornaliera</h2>
         <div id="rankList" class="muted">In attesa dei dati...</div>
       </div>
     </section>
@@ -168,35 +169,43 @@
         <select id="logBaseMode">
           <option value="turno">Turno (+6)</option>
           <option value="ferie">Ferie (+5)</option>
+          <option value="riposo">Riposo (0 pt - escluso media)</option>
         </select>
 
-        <label for="logTask">Mansione (Avviamento)</label>
-        <select id="logTask"></select>
+        <div id="turnoFields">
+          <label for="logTask">Mansione (Avviamento)</label>
+          <select id="logTask"></select>
 
-        <div class="row2">
-          <div>
-            <label for="logShift">Fascia</label>
-            <select id="logShift">
-              <option value="G">Giorno (G)</option>
-              <option value="S">Sera (S)</option>
-              <option value="N">Notte (N)</option>
-            </select>
+          <div class="row2">
+            <div>
+              <label for="logShift">Fascia</label>
+              <select id="logShift">
+                <option value="G">Giorno (G)</option>
+                <option value="S">Sera (S)</option>
+                <option value="N">Notte (N)</option>
+              </select>
+            </div>
+            <div>
+              <label for="logExtra">Extra libero (+/-)</label>
+              <input id="logExtra" type="number" value="0" step="1" />
+            </div>
           </div>
-          <div>
-            <label for="logExtra">Extra libero (+/-)</label>
-            <input id="logExtra" type="number" value="0" step="1" />
+
+          <div class="checks" style="margin-top:12px;">
+            <label class="check">
+              <input id="logFinish" type="checkbox" />
+              <span>A finire</span>
+            </label>
+            <label id="ttSwapWrap" class="check" style="display:none;">
+              <input id="logTtSwap" type="checkbox" />
+              <span id="ttSwapLabel">Con cambio TT</span>
+            </label>
           </div>
         </div>
 
-        <div class="checks" style="margin-top:12px;">
-          <label class="check">
-            <input id="logFinish" type="checkbox" />
-            <span>A finire</span>
-          </label>
-          <label id="ttSwapWrap" class="check" style="display:none;">
-            <input id="logTtSwap" type="checkbox" />
-            <span id="ttSwapLabel">Con cambio TT</span>
-          </label>
+        <div id="manualOnlyFields" style="display:none;">
+          <label for="logManualExtra">Bonus / Malus manuale (+/-)</label>
+          <input id="logManualExtra" type="number" value="0" step="1" />
         </div>
 
         <label>Bonus / Malus fissi</label>
@@ -402,11 +411,69 @@
       return 0;
     }
 
+    function extractDayKey(logItem) {
+      if (logItem.dayKey) return logItem.dayKey;
+      const raw = String(logItem.date || "");
+      const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      }
+      return logItem.id || "unknown";
+    }
+
+    function computeDailyAverage(playerId, logs) {
+      const byDay = new Map();
+      logs.forEach(l => {
+        if (l.playerId !== playerId) return;
+        if (l.baseMode === "riposo") return;
+        const key = extractDayKey(l);
+        byDay.set(key, (byDay.get(key) || 0) + Number(l.points || 0));
+      });
+      const days = byDay.size;
+      if (!days) return { avg: null, days: 0 };
+      const sum = [...byDay.values()].reduce((a, b) => a + b, 0);
+      return { avg: sum / days, days };
+    }
+
     function calcPreview() {
+      const baseMode = el("logBaseMode").value || "turno";
+      const isTurno = baseMode === "turno";
+      el("turnoFields").style.display = isTurno ? "block" : "none";
+      el("manualOnlyFields").style.display = isTurno ? "none" : "block";
+
+      const baseStart = baseMode === "ferie" ? 5 : (baseMode === "turno" ? 6 : 0);
+      const checkedMods = [...document.querySelectorAll(".mod-chk:checked")];
+      const modsSum = checkedMods.reduce((acc, c) => acc + Number(c.dataset.pts || 0), 0);
+
+      if (!isTurno) {
+        const manualExtra = Number(el("logManualExtra").value || 0);
+        const total = baseStart + manualExtra + modsSum;
+        const labelMode = baseMode === "ferie" ? "Ferie +5" : "Riposo 0";
+        el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
+        el("logBreakdown").textContent =
+          `${labelMode}` +
+          (manualExtra ? ` · Manuale ${manualExtra >= 0 ? "+" : ""}${manualExtra}` : "") +
+          (modsSum ? ` · Fissi ${modsSum >= 0 ? "+" : ""}${modsSum}` : "") +
+          (baseMode === "riposo" ? " · Escluso dalla media giornaliera" : "");
+
+        return {
+          task: null,
+          shift: "-",
+          baseMode,
+          baseStart,
+          taskBase: 0,
+          finishActive: false,
+          finishPts: 0,
+          ttPts: 0,
+          extra: manualExtra,
+          modsSum,
+          total,
+          modNames: checkedMods.map(c => c.dataset.name)
+        };
+      }
+
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       const shift = el("logShift").value || "G";
-      const baseMode = el("logBaseMode").value || "turno";
-      const baseStart = baseMode === "ferie" ? 5 : 6;
 
       const isTt = Boolean(task?.ttSwap);
       el("ttSwapWrap").style.display = isTt ? "flex" : "none";
@@ -420,13 +487,11 @@
       const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
 
       const extra = Number(el("logExtra").value || 0);
-      const checkedMods = [...document.querySelectorAll(".mod-chk:checked")];
-      const modsSum = checkedMods.reduce((acc, c) => acc + Number(c.dataset.pts || 0), 0);
-
       const total = baseStart + taskBase + finishPts + ttPts + extra + modsSum;
+
       el("logPreview").textContent = `Totale turno: ${total >= 0 ? "+" : ""}${total} pt`;
       el("logBreakdown").textContent =
-        `Partenza ${baseMode === "ferie" ? "Ferie +5" : "Turno +6"}` +
+        `Partenza Turno +6` +
         (task ? ` · ${task.name} ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
         (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
         (ttPts ? ` · Cambio TT ${ttPts}` : "") +
@@ -481,7 +546,17 @@
         ? ranked.map((p, i) => {
             const pts = scores[p.id] || 0;
             const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
-            return `<div class="list-item"><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div></div>`;
+            const { avg, days } = computeDailyAverage(p.id, logs);
+            const avgTxt = avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`;
+            return `
+              <div class="list-item">
+                <div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div>
+                <div class="rank-meta">
+                  <div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div>
+                  <div class="muted">${avgTxt}</div>
+                </div>
+              </div>
+            `;
           }).join("")
         : `<div class="muted">Nessun giocatore.</div>`;
 
@@ -510,18 +585,28 @@
       calcPreview();
 
       el("historyList").innerHTML = logs.length
-        ? [...logs].reverse().map(l => `
-            <div class="list-item">
-              <div>
-                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"}${l.kind === "bonus_malus" ? "" : ` (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""})`}
-                <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
+        ? [...logs].reverse().map(l => {
+            const tag = l.baseMode === "riposo"
+              ? "Riposo"
+              : l.baseMode === "ferie"
+                ? "Ferie"
+                : (l.taskName || "Turno");
+            const detail = l.kind === "bonus_malus" || l.baseMode !== "turno"
+              ? ""
+              : ` (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""})`;
+            return `
+              <div class="list-item">
+                <div>
+                  <strong>${l.playerName}</strong> · ${tag}${detail}
+                  <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
+                </div>
+                <div class="actions-inline">
+                  <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
+                  ${canDeleteLog(l) ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
+                </div>
               </div>
-              <div class="actions-inline">
-                <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
-                ${canDeleteLog(l) ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
-              </div>
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div class="muted">Nessun turno registrato.</div>`;
 
       el("rulesTasks").innerHTML = tasks.length
@@ -637,7 +722,7 @@
       alert("Giocatore creato e collegato al tuo account Google!");
     };
 
-    ["logTask", "logShift", "logBaseMode", "logFinish", "logTtSwap", "logExtra"].forEach(id => {
+    ["logTask", "logShift", "logBaseMode", "logFinish", "logTtSwap", "logExtra", "logManualExtra"].forEach(id => {
       el(id).addEventListener("input", calcPreview);
       el(id).addEventListener("change", calcPreview);
     });
@@ -650,13 +735,21 @@
         return alert("Puoi registrare turni solo sul tuo giocatore.");
       }
       const info = calcPreview();
+      const now = new Date();
+      const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const taskName = info.baseMode === "riposo"
+        ? "Riposo"
+        : info.baseMode === "ferie"
+          ? "Ferie"
+          : (info.task ? info.task.name : "Extra / Turno");
+
       state.logs.push({
         id: "l_" + Date.now(),
-        kind: "turno",
+        kind: info.baseMode === "turno" ? "turno" : info.baseMode,
         ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
         playerId: player.id,
         playerName: player.name,
-        taskName: info.task ? info.task.name : "Extra / Turno",
+        taskName,
         shift: info.shift,
         baseMode: info.baseMode,
         finish: info.finishActive,
@@ -664,13 +757,15 @@
         extra: info.extra,
         modNames: info.modNames,
         points: info.total,
-        date: new Date().toLocaleString("it-IT")
+        dayKey,
+        date: now.toLocaleString("it-IT")
       });
       el("logExtra").value = "0";
+      el("logManualExtra").value = "0";
       el("logFinish").checked = false;
       el("logTtSwap").checked = false;
       await saveState();
-      alert("Turno salvato!");
+      alert("Registrazione salvata!");
     };
 
     el("btnAddQuickMod").onclick = async () => {
@@ -680,6 +775,8 @@
       const label = el("quickModLabel").value.trim() || "Bonus/Malus";
       const pts = Number(el("quickModPts").value || 0);
       if (!pts) return alert("Inserisci un punteggio diverso da 0.");
+      const now = new Date();
+      const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       state.logs.push({
         id: "l_" + Date.now(),
         kind: "bonus_malus",
@@ -688,11 +785,13 @@
         playerName: myPlayer.name,
         taskName: `${pts > 0 ? "Bonus" : "Malus"}: ${label}`,
         shift: "-",
+        baseMode: "bonus_malus",
         finish: false,
         extra: pts,
         modNames: [],
         points: pts,
-        date: new Date().toLocaleString("it-IT")
+        dayKey,
+        date: now.toLocaleString("it-IT")
       });
       el("quickModLabel").value = "";
       el("quickModPts").value = "0";
