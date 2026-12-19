@@ -65,7 +65,7 @@
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
     }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .checks { display: grid; gap: 8px; margin-top: 8px; }
     .check {
       display: flex; align-items: center; gap: 10px;
@@ -102,6 +102,8 @@
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); }
     .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 10px; }
+    .actions-inline { display: flex; gap: 6px; align-items: center; }
+    .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -163,7 +165,7 @@
 
         <label class="check" style="margin-top:12px;">
           <input id="logFinish" type="checkbox" />
-          <span>A finire (+2)</span>
+          <span>A finire</span>
         </label>
 
         <label>Bonus / Malus fissi</label>
@@ -215,33 +217,37 @@
         </div>
 
         <div class="card">
-          <h2>Nuova Mansione</h2>
+          <h2>Nuova / Modifica Mansione</h2>
           <input id="taskName" type="text" placeholder="Nome mansione" />
           <div class="row2">
-            <input id="taskG" type="number" placeholder="Giorno" value="3" />
-            <input id="taskS" type="number" placeholder="Sera" value="4" />
+            <input id="taskG" type="number" placeholder="Giorno (G)" value="0" />
+            <input id="taskS" type="number" placeholder="Sera (S)" value="0" />
           </div>
           <div class="row2">
-            <input id="taskN" type="number" placeholder="Notte" value="5" />
-            <input id="taskFinish" type="number" placeholder="A finire" value="2" />
+            <input id="taskN" type="number" placeholder="Notte (N)" value="0" />
+            <input id="taskFinish" type="number" placeholder="A finire" value="0" />
           </div>
           <button id="btnAddTask" type="button">Salva Mansione</button>
+          <button id="btnClearTasks" type="button" class="danger">Svuota Tutto il Listone Mansioni</button>
+          <div id="adminTasks" style="margin-top:12px;"></div>
         </div>
 
         <div class="card">
-          <h2>Nuovo Bonus / Malus Fisso</h2>
+          <h2>Bonus / Malus Fissi</h2>
           <div class="row2">
-            <input id="modName" type="text" placeholder="Es. Guasto mezzo" />
-            <input id="modPts" type="number" placeholder="Punti" value="-2" />
+            <input id="modName" type="text" placeholder="Nome bonus/malus" />
+            <input id="modPts" type="number" placeholder="Punti" value="0" />
           </div>
           <button id="btnAddMod" type="button">Salva Bonus/Malus</button>
+          <div id="adminMods" style="margin-top:12px;"></div>
         </div>
 
         <div class="card">
-          <h2>Sicurezza PIN Admin</h2>
+          <h2>Sicurezza PIN e Database</h2>
           <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
           <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
-          <button id="btnLockAdmin" type="button" class="danger">Blocca Admin</button>
+          <button id="btnWipeDb" type="button" class="danger">Svuota Listoni + Turni su Firestore</button>
+          <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
         </div>
       </div>
     </section>
@@ -274,27 +280,8 @@
       adminPin: "123456",
       players: [],
       logs: [],
-      tasks: [
-        { id: "t1", name: "Gru Banchina", G: 4, S: 5, N: 6, finish: 2 },
-        { id: "t2", name: "Rizzaggio", G: 3, S: 4, N: 5, finish: 2 },
-        { id: "t3", name: "Verifiche", G: 3, S: 4, N: 4, finish: 1 },
-        { id: "t4", name: "Trattore Piazzale", G: 2, S: 3, N: 4, finish: 1 },
-        { id: "t5", name: "Reach Stacker", G: 4, S: 5, N: 6, finish: 2 },
-        { id: "t6", name: "Carrello Elevatore", G: 2, S: 3, N: 3, finish: 1 },
-        { id: "t7", name: "Spunta / Tally", G: 2, S: 2, N: 3, finish: 1 },
-        { id: "t8", name: "Gate / Varco", G: 1, S: 2, N: 2, finish: 1 },
-        { id: "t9", name: "Reefer / Frigo", G: 3, S: 3, N: 4, finish: 1 },
-        { id: "t10", name: "Pulizia / Riordino", G: 1, S: 1, N: 2, finish: 1 },
-        { id: "t11", name: "Coordinamento", G: 4, S: 5, N: 6, finish: 2 },
-        { id: "t12", name: "Riserva / Jolly", G: 2, S: 2, N: 3, finish: 1 },
-        { id: "t13", name: "Straordinario Nave", G: 5, S: 6, N: 7, finish: 3 }
-      ],
-      modifiers: [
-        { id: "m1", name: "Guasto mezzo in corsa", pts: 2 },
-        { id: "m2", name: "Attesa sosta lunga", pts: -1 },
-        { id: "m3", name: "Cambio nave improvviso", pts: 2 },
-        { id: "m4", name: "Errore spunta / documento", pts: -3 }
-      ]
+      tasks: [],
+      modifiers: []
     };
 
     const app = initializeApp(firebaseConfig);
@@ -321,11 +308,11 @@
     }
 
     async function saveState() {
-      await setDoc(stateRef, state, { merge: true });
+      await setDoc(stateRef, state);
     }
 
     function calcPreview() {
-      const task = state.tasks.find(t => t.id === el("logTask").value) || state.tasks[0];
+      const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       const shift = el("logShift").value || "G";
       const finish = el("logFinish").checked ? Number(task?.finish || 0) : 0;
       const extra = Number(el("logExtra").value || 0);
@@ -340,6 +327,9 @@
     function render() {
       const players = state.players || [];
       const logs = state.logs || [];
+      const tasks = state.tasks || [];
+      const modifiers = state.modifiers || [];
+
       const scores = Object.fromEntries(players.map(p => [p.id, 0]));
       logs.forEach(l => {
         if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0);
@@ -364,15 +354,19 @@
       if (players.some(p => p.id === prevPlayer)) el("logPlayer").value = prevPlayer;
 
       const prevTask = el("logTask").value;
-      el("logTask").innerHTML = (state.tasks || []).map(t => `<option value="${t.id}">${t.name}</option>`).join("");
-      if ((state.tasks || []).some(t => t.id === prevTask)) el("logTask").value = prevTask;
+      el("logTask").innerHTML = tasks.length
+        ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
+        : `<option value="">Nessuna mansione (usa Extra libero)</option>`;
+      if (tasks.some(t => t.id === prevTask)) el("logTask").value = prevTask;
 
-      el("logModifiers").innerHTML = (state.modifiers || []).map(m => `
-        <label class="check">
-          <input type="checkbox" class="mod-chk" data-pts="${m.pts}" data-name="${m.name}" />
-          <span>${m.name} (${m.pts >= 0 ? "+" : ""}${m.pts})</span>
-        </label>
-      `).join("");
+      el("logModifiers").innerHTML = modifiers.length
+        ? modifiers.map(m => `
+            <label class="check">
+              <input type="checkbox" class="mod-chk" data-pts="${m.pts}" data-name="${m.name}" />
+              <span>${m.name} (${m.pts >= 0 ? "+" : ""}${m.pts})</span>
+            </label>
+          `).join("")
+        : `<div class="muted">Nessun bonus/malus configurato.</div>`;
       document.querySelectorAll(".mod-chk").forEach(c => c.addEventListener("change", calcPreview));
       calcPreview();
 
@@ -380,37 +374,62 @@
         ? [...logs].reverse().map(l => `
             <div class="list-item">
               <div>
-                <strong>${l.playerName}</strong> · ${l.taskName} (${l.shift}${l.finish ? " + finire" : ""})
+                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"} (${l.shift}${l.finish ? " + finire" : ""})
                 <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;">
+              <div class="actions-inline">
                 <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
-                ${isAdmin ? `<button type="button" class="danger" style="width:auto;margin:0;padding:6px 10px;" data-del-log="${l.id}">✕</button>` : ""}
+                ${isAdmin ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
               </div>
             </div>
           `).join("")
         : `<div class="muted">Nessun turno registrato.</div>`;
 
-      el("rulesTasks").innerHTML = (state.tasks || []).map(t => `
-        <div class="list-item">
-          <div><strong>${t.name}</strong></div>
-          <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
-        </div>
-      `).join("");
+      el("rulesTasks").innerHTML = tasks.length
+        ? tasks.map(t => `
+            <div class="list-item">
+              <div><strong>${t.name}</strong></div>
+              <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
+            </div>
+          `).join("")
+        : `<div class="muted">Listone vuoto. Aggiungi le tue mansioni in Admin.</div>`;
 
-      el("rulesMods").innerHTML = (state.modifiers || []).map(m => `
-        <div class="list-item">
-          <div>${m.name}</div>
-          <div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div>
-        </div>
-      `).join("");
+      el("rulesMods").innerHTML = modifiers.length
+        ? modifiers.map(m => `
+            <div class="list-item">
+              <div>${m.name}</div>
+              <div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div>
+            </div>
+          `).join("")
+        : `<div class="muted">Nessun bonus/malus fisso.</div>`;
 
       el("adminPlayers").innerHTML = players.map(p => `
         <div class="list-item">
           <span>${p.name}</span>
-          <button type="button" class="danger" style="width:auto;margin:0;padding:6px 10px;" data-del-player="${p.id}">Rimuovi</button>
+          <button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button>
         </div>
       `).join("");
+
+      el("adminTasks").innerHTML = tasks.length
+        ? tasks.map(t => `
+            <div class="list-item">
+              <div>
+                <strong>${t.name}</strong>
+                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
+              </div>
+              <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
+            </div>
+          `).join("")
+        : `<div class="muted">Nessuna mansione presente.</div>`;
+
+      el("adminMods").innerHTML = modifiers.length
+        ? modifiers.map(m => `
+            <div class="list-item">
+              <div><strong>${m.name}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts})</div>
+              <button type="button" class="danger mini-btn" data-del-mod="${m.id}">Elimina</button>
+            </div>
+          `).join("")
+        : `<div class="muted">Nessun bonus/malus presente.</div>`;
 
       document.querySelectorAll("[data-del-log]").forEach(btn => {
         btn.onclick = async () => {
@@ -421,6 +440,18 @@
       document.querySelectorAll("[data-del-player]").forEach(btn => {
         btn.onclick = async () => {
           state.players = state.players.filter(x => x.id !== btn.dataset.delPlayer);
+          await saveState();
+        };
+      });
+      document.querySelectorAll("[data-del-task]").forEach(btn => {
+        btn.onclick = async () => {
+          state.tasks = state.tasks.filter(x => x.id !== btn.dataset.delTask);
+          await saveState();
+        };
+      });
+      document.querySelectorAll("[data-del-mod]").forEach(btn => {
+        btn.onclick = async () => {
+          state.modifiers = state.modifiers.filter(x => x.id !== btn.dataset.delMod);
           await saveState();
         };
       });
@@ -448,7 +479,7 @@
         id: "l_" + Date.now(),
         playerId: player.id,
         playerName: player.name,
-        taskName: info.task.name,
+        taskName: info.task ? info.task.name : "Extra / Turno",
         shift: info.shift,
         finish: el("logFinish").checked,
         extra: info.extra,
@@ -506,6 +537,12 @@
       await saveState();
     };
 
+    el("btnClearTasks").onclick = async () => {
+      if (!confirm("Vuoi cancellare tutte le mansioni dal listone?")) return;
+      state.tasks = [];
+      await saveState();
+    };
+
     el("btnAddMod").onclick = async () => {
       const name = el("modName").value.trim();
       if (!name) return;
@@ -521,6 +558,15 @@
       el("newPinInput").value = "";
       await saveState();
       alert("PIN aggiornato.");
+    };
+
+    el("btnWipeDb").onclick = async () => {
+      if (!confirm("Svuotare mansioni, bonus/malus e storico turni su Firestore? (Il PIN resta invariato)")) return;
+      state.tasks = [];
+      state.modifiers = [];
+      state.logs = [];
+      await saveState();
+      alert("Database ripulito.");
     };
 
     try {
