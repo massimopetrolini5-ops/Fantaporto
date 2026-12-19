@@ -164,7 +164,13 @@
         <label for="logPlayer">Giocatore</label>
         <select id="logPlayer"></select>
 
-        <label for="logTask">Mansione</label>
+        <label for="logBaseMode">Punteggio di partenza</label>
+        <select id="logBaseMode">
+          <option value="turno">Turno (+6)</option>
+          <option value="ferie">Ferie (+5)</option>
+        </select>
+
+        <label for="logTask">Mansione (Avviamento)</label>
         <select id="logTask"></select>
 
         <div class="row2">
@@ -182,15 +188,22 @@
           </div>
         </div>
 
-        <label class="check" style="margin-top:12px;">
-          <input id="logFinish" type="checkbox" />
-          <span>A finire</span>
-        </label>
+        <div class="checks" style="margin-top:12px;">
+          <label class="check">
+            <input id="logFinish" type="checkbox" />
+            <span>A finire</span>
+          </label>
+          <label id="ttSwapWrap" class="check" style="display:none;">
+            <input id="logTtSwap" type="checkbox" />
+            <span id="ttSwapLabel">Con cambio TT</span>
+          </label>
+        </div>
 
         <label>Bonus / Malus fissi</label>
         <div id="logModifiers" class="checks"></div>
 
-        <div id="logPreview" class="preview-box">Totale turno: 0 pt</div>
+        <div id="logPreview" class="preview-box">Totale turno: +6 pt</div>
+        <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
         <button id="btnSaveLog" type="button">Salva Turno</button>
       </div>
 
@@ -250,9 +263,10 @@
           </div>
           <div class="row2">
             <input id="taskN" type="number" placeholder="Notte (N)" value="0" />
-            <input id="taskFinish" type="number" placeholder="A finire" value="0" />
+            <input id="taskFinish" type="number" placeholder="A finire (costante)" value="0" />
           </div>
           <button id="btnAddTask" type="button">Salva Mansione</button>
+          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Listone Base Avviamento</button>
           <button id="btnClearTasks" type="button" class="danger">Svuota Tutto il Listone Mansioni</button>
           <div id="adminTasks" style="margin-top:12px;"></div>
         </div>
@@ -304,12 +318,32 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
+    const BASE_TASKS = [
+      { id: "t_verifiche", name: "Verifiche", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false },
+      { id: "t_house", name: "House", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false },
+      { id: "t_svuotamento", name: "Svuotamento", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false },
+      { id: "t_stk_piazzale", name: "STK Piazzale / Front", G: -2, S: 0, N: -2, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_gomma_piazza", name: "Gomma Piazza", G: 1, S: -2, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_smarcatore", name: "Smarcatore", G: -1, S: 1, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_tt_cambio", name: "TT (con cambio)", G: 1, S: 0, N: 2, finishDelta: -1, hasFinish: true, ttSwap: true },
+      { id: "t_stk_ferrovia", name: "STK Ferrovia", G: 2, S: 0, N: 3, finishDelta: -2, hasFinish: true, ttSwap: false },
+      { id: "t_lavoretti", name: "Lavoretti (DISP - Fuori)", G: -2, S: 0, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_ppss", name: "PPSS - Frigo - Pitstop", G: -3, S: 0, N: -4, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_disp", name: "DISP", G: -4, S: 0, N: -5, finishDelta: 0, hasFinish: false, ttSwap: false },
+      { id: "t_stk_rtg_nave", name: "STK / RTG Nave", G: 1, S: 0, N: -1, finishDelta: -2, hasFinish: true, ttSwap: false }
+    ];
+
+    const BASE_MODIFIERS = [
+      { id: "m_ferie", name: "Ferie (partenza)", pts: 5 },
+      { id: "m_turno", name: "Turno (partenza)", pts: 6 }
+    ];
+
     const DEFAULT_STATE = {
       adminPin: "123456",
       players: [],
       logs: [],
-      tasks: [],
-      modifiers: []
+      tasks: BASE_TASKS,
+      modifiers: BASE_MODIFIERS
     };
 
     const el = (id) => document.getElementById(id);
@@ -362,17 +396,47 @@
       return Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
     }
 
+    function getTtSwapDelta(shift) {
+      if (shift === "G") return -2;
+      if (shift === "N") return -3;
+      return 0;
+    }
+
     function calcPreview() {
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       const shift = el("logShift").value || "G";
-      const finish = el("logFinish").checked ? Number(task?.finish || 0) : 0;
+      const baseMode = el("logBaseMode").value || "turno";
+      const baseStart = baseMode === "ferie" ? 5 : 6;
+
+      const isTt = Boolean(task?.ttSwap);
+      el("ttSwapWrap").style.display = isTt ? "flex" : "none";
+      if (!isTt) el("logTtSwap").checked = false;
+      const swapDelta = isTt ? getTtSwapDelta(shift) : 0;
+      el("ttSwapLabel").textContent = `Con cambio TT (${swapDelta >= 0 ? "+" : ""}${swapDelta} su ${shift})`;
+
+      const taskBase = Number(task?.[shift] || 0);
+      const finishActive = el("logFinish").checked && Boolean(task?.hasFinish ?? (Number(task?.finishDelta || 0) !== 0));
+      const finishPts = finishActive ? Number(task?.finishDelta || 0) : 0;
+      const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
+
       const extra = Number(el("logExtra").value || 0);
       const checkedMods = [...document.querySelectorAll(".mod-chk:checked")];
       const modsSum = checkedMods.reduce((acc, c) => acc + Number(c.dataset.pts || 0), 0);
-      const base = Number(task?.[shift] || 0);
-      const total = base + finish + extra + modsSum;
+
+      const total = baseStart + taskBase + finishPts + ttPts + extra + modsSum;
       el("logPreview").textContent = `Totale turno: ${total >= 0 ? "+" : ""}${total} pt`;
-      return { task, shift, finish, extra, modsSum, total, modNames: checkedMods.map(c => c.dataset.name) };
+      el("logBreakdown").textContent =
+        `Partenza ${baseMode === "ferie" ? "Ferie +5" : "Turno +6"}` +
+        (task ? ` · ${task.name} ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
+        (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
+        (ttPts ? ` · Cambio TT ${ttPts}` : "") +
+        (extra ? ` · Extra ${extra >= 0 ? "+" : ""}${extra}` : "") +
+        (modsSum ? ` · Fissi ${modsSum >= 0 ? "+" : ""}${modsSum}` : "");
+
+      return {
+        task, shift, baseMode, baseStart, taskBase, finishActive, finishPts, ttPts, extra, modsSum, total,
+        modNames: checkedMods.map(c => c.dataset.name)
+      };
     }
 
     function renderAuth() {
@@ -449,7 +513,7 @@
         ? [...logs].reverse().map(l => `
             <div class="list-item">
               <div>
-                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"}${l.kind === "bonus_malus" ? "" : ` (${l.shift}${l.finish ? " + finire" : ""})`}
+                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"}${l.kind === "bonus_malus" ? "" : ` (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""})`}
                 <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
               </div>
               <div class="actions-inline">
@@ -461,12 +525,16 @@
         : `<div class="muted">Nessun turno registrato.</div>`;
 
       el("rulesTasks").innerHTML = tasks.length
-        ? tasks.map(t => `
-            <div class="list-item">
-              <div><strong>${t.name}</strong></div>
-              <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
-            </div>
-          `).join("")
+        ? tasks.map(t => {
+            const finTxt = (t.hasFinish ?? (Number(t.finishDelta || 0) !== 0)) ? `Fin ${t.finishDelta >= 0 ? "+" : ""}${t.finishDelta}` : "No fin";
+            const ttTxt = t.ttSwap ? " · TT G-2/N-3" : "";
+            return `
+              <div class="list-item">
+                <div><strong>${t.name}</strong></div>
+                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · ${finTxt}${ttTxt}</div>
+              </div>
+            `;
+          }).join("")
         : `<div class="muted">Listone vuoto. Aggiungi le tue mansioni in Admin.</div>`;
 
       el("rulesMods").innerHTML = modifiers.length
@@ -490,7 +558,7 @@
             <div class="list-item">
               <div>
                 <strong>${t.name}</strong>
-                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
+                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div>
               </div>
               <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
             </div>
@@ -569,7 +637,7 @@
       alert("Giocatore creato e collegato al tuo account Google!");
     };
 
-    ["logTask", "logShift", "logFinish", "logExtra"].forEach(id => {
+    ["logTask", "logShift", "logBaseMode", "logFinish", "logTtSwap", "logExtra"].forEach(id => {
       el(id).addEventListener("input", calcPreview);
       el(id).addEventListener("change", calcPreview);
     });
@@ -590,7 +658,9 @@
         playerName: player.name,
         taskName: info.task ? info.task.name : "Extra / Turno",
         shift: info.shift,
-        finish: el("logFinish").checked,
+        baseMode: info.baseMode,
+        finish: info.finishActive,
+        ttSwap: Boolean(info.ttPts),
         extra: info.extra,
         modNames: info.modNames,
         points: info.total,
@@ -598,6 +668,7 @@
       });
       el("logExtra").value = "0";
       el("logFinish").checked = false;
+      el("logTtSwap").checked = false;
       await saveState();
       alert("Turno salvato!");
     };
@@ -661,16 +732,27 @@
     el("btnAddTask").onclick = async () => {
       const name = el("taskName").value.trim();
       if (!name) return;
+      const finishDelta = Number(el("taskFinish").value || 0);
       state.tasks.push({
         id: "t_" + Date.now(),
         name,
         G: Number(el("taskG").value || 0),
         S: Number(el("taskS").value || 0),
         N: Number(el("taskN").value || 0),
-        finish: Number(el("taskFinish").value || 0)
+        finishDelta,
+        hasFinish: finishDelta !== 0,
+        ttSwap: name.toLowerCase().includes("tt")
       });
       el("taskName").value = "";
       await saveState();
+    };
+
+    el("btnSeedTasks").onclick = async () => {
+      if (!confirm("Ripristinare il listone base Avviamento e i bonus fissi Ferie/Turno?")) return;
+      state.tasks = structuredClone(BASE_TASKS);
+      state.modifiers = structuredClone(BASE_MODIFIERS);
+      await saveState();
+      alert("Listone base ripristinato!");
     };
 
     el("btnClearTasks").onclick = async () => {
