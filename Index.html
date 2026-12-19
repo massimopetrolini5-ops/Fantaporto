@@ -104,6 +104,11 @@
     .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 10px; }
     .actions-inline { display: flex; gap: 6px; align-items: center; }
     .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .auth-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
@@ -122,6 +127,14 @@
       <span id="adminBadge" class="pill">Ospite</span>
     </div>
 
+    <div class="auth-bar">
+      <div id="authInfo" class="muted">Non hai ancora effettuato l'accesso con Google.</div>
+      <div class="actions-inline">
+        <button id="btnGoogleLogin" type="button" class="mini-btn">Accedi con Google</button>
+        <button id="btnGoogleLogout" type="button" class="secondary mini-btn" style="display:none;">Esci</button>
+      </div>
+    </div>
+
     <div id="errBanner" class="banner"></div>
 
     <div class="stats">
@@ -132,6 +145,14 @@
 
     <!-- CLASSIFICA -->
     <section id="tab-rank" class="tab active">
+      <div class="card">
+        <h2>Il tuo Giocatore</h2>
+        <div id="myPlayerBox" class="muted">Accedi con Google per creare o collegare il tuo giocatore.</div>
+        <div class="row2" style="margin-top:10px;">
+          <input id="selfPlayerName" type="text" placeholder="Il tuo nome giocatore" />
+          <button id="btnCreateMyPlayer" type="button" style="margin:0;">Crea il mio giocatore</button>
+        </div>
+      </div>
       <div class="card">
         <h2>Classifica Generale</h2>
         <div id="rankList" class="muted">In attesa dei dati...</div>
@@ -174,12 +195,21 @@
         <div id="logPreview" class="preview-box">Totale turno: 0 pt</div>
         <button id="btnSaveLog" type="button">Salva Turno</button>
       </div>
+
+      <div class="card">
+        <h2>Bonus / Malus Rapido (solo sul tuo giocatore)</h2>
+        <div class="row2">
+          <input id="quickModLabel" type="text" placeholder="Motivo (es. Ritardo / Assist)" />
+          <input id="quickModPts" type="number" placeholder="Punti (+/-)" value="0" />
+        </div>
+        <button id="btnAddQuickMod" type="button" class="secondary">Aggiungi Bonus/Malus al mio giocatore</button>
+      </div>
     </section>
 
     <!-- STORICO -->
     <section id="tab-history" class="tab">
       <div class="card">
-        <h2>Storico Turni</h2>
+        <h2>Storico Turni e Bonus/Malus</h2>
         <div id="historyList" class="muted">Nessun turno registrato.</div>
       </div>
     </section>
@@ -264,6 +294,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
       getFirestore, doc, getDoc, setDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -285,10 +318,13 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
     const db = getFirestore(app);
     const stateRef = doc(db, "fantaporto", "main");
 
     let state = structuredClone(DEFAULT_STATE);
+    let currentUser = null;
     let isAdmin = false;
 
     const el = (id) => document.getElementById(id);
@@ -311,6 +347,17 @@
       await setDoc(stateRef, state);
     }
 
+    function getMyPlayer() {
+      if (!currentUser) return null;
+      return (state.players || []).find(p => p.ownerUid === currentUser.uid) || null;
+    }
+
+    function canDeleteLog(logItem) {
+      if (isAdmin) return true;
+      if (!currentUser) return false;
+      return Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
+    }
+
     function calcPreview() {
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       const shift = el("logShift").value || "G";
@@ -324,11 +371,33 @@
       return { task, shift, finish, extra, modsSum, total, modNames: checkedMods.map(c => c.dataset.name) };
     }
 
+    function renderAuth() {
+      if (currentUser) {
+        el("authInfo").textContent = `Connesso come ${currentUser.displayName || currentUser.email}`;
+        el("btnGoogleLogin").style.display = "none";
+        el("btnGoogleLogout").style.display = "inline-block";
+      } else {
+        el("authInfo").textContent = "Non hai ancora effettuato l'accesso con Google.";
+        el("btnGoogleLogin").style.display = "inline-block";
+        el("btnGoogleLogout").style.display = "none";
+      }
+    }
+
     function render() {
+      renderAuth();
       const players = state.players || [];
       const logs = state.logs || [];
       const tasks = state.tasks || [];
       const modifiers = state.modifiers || [];
+      const myPlayer = getMyPlayer();
+
+      el("myPlayerBox").innerHTML = !currentUser
+        ? "Accedi con Google qui sopra per creare il tuo giocatore."
+        : myPlayer
+          ? `Il tuo giocatore collegato è: <strong>${myPlayer.name}</strong>. Puoi aggiungere e cancellare solo le tue voci.`
+          : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
+
+      el("btnCreateMyPlayer").disabled = !currentUser || Boolean(myPlayer);
 
       const scores = Object.fromEntries(players.map(p => [p.id, 0]));
       logs.forEach(l => {
@@ -343,15 +412,18 @@
       el("rankList").innerHTML = ranked.length
         ? ranked.map((p, i) => {
             const pts = scores[p.id] || 0;
-            return `<div class="list-item"><div><strong>#${i + 1} ${p.name}</strong></div><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div></div>`;
+            const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
+            return `<div class="list-item"><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div></div>`;
           }).join("")
-        : `<div class="muted">Nessun giocatore. Aggiungili dalla scheda Admin.</div>`;
+        : `<div class="muted">Nessun giocatore.</div>`;
 
+      // Giocatore selezionabile per turni: utente normale vede solo il proprio giocatore, Admin vede tutti
+      const selectablePlayers = isAdmin ? players : (myPlayer ? [myPlayer] : []);
       const prevPlayer = el("logPlayer").value;
-      el("logPlayer").innerHTML = players.length
-        ? players.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
-        : `<option value="">Aggiungi un giocatore in Admin</option>`;
-      if (players.some(p => p.id === prevPlayer)) el("logPlayer").value = prevPlayer;
+      el("logPlayer").innerHTML = selectablePlayers.length
+        ? selectablePlayers.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
+        : `<option value="">${currentUser ? "Crea prima il tuo giocatore in Classifica" : "Accedi con Google"}</option>`;
+      if (selectablePlayers.some(p => p.id === prevPlayer)) el("logPlayer").value = prevPlayer;
 
       const prevTask = el("logTask").value;
       el("logTask").innerHTML = tasks.length
@@ -374,12 +446,12 @@
         ? [...logs].reverse().map(l => `
             <div class="list-item">
               <div>
-                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"} (${l.shift}${l.finish ? " + finire" : ""})
+                <strong>${l.playerName}</strong> · ${l.taskName || "Turno"}${l.kind === "bonus_malus" ? "" : ` (${l.shift}${l.finish ? " + finire" : ""})`}
                 <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
               </div>
               <div class="actions-inline">
                 <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
-                ${isAdmin ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
+                ${canDeleteLog(l) ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
               </div>
             </div>
           `).join("")
@@ -433,6 +505,8 @@
 
       document.querySelectorAll("[data-del-log]").forEach(btn => {
         btn.onclick = async () => {
+          const target = state.logs.find(x => x.id === btn.dataset.delLog);
+          if (!target || !canDeleteLog(target)) return alert("Puoi cancellare solo le tue voci.");
           state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
           await saveState();
         };
@@ -457,6 +531,37 @@
       });
     }
 
+    el("btnGoogleLogin").onclick = async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment") {
+          await signInWithRedirect(auth, provider);
+        } else {
+          alert("Accesso Google non riuscito: " + (err?.message || err));
+        }
+      }
+    };
+
+    el("btnGoogleLogout").onclick = async () => {
+      await signOut(auth);
+    };
+
+    el("btnCreateMyPlayer").onclick = async () => {
+      if (!currentUser) return alert("Accedi prima con Google.");
+      if (getMyPlayer()) return alert("Hai già un giocatore collegato.");
+      const name = el("selfPlayerName").value.trim();
+      if (!name) return alert("Inserisci il nome del tuo giocatore.");
+      state.players.push({
+        id: "p_" + Date.now(),
+        name,
+        ownerUid: currentUser.uid
+      });
+      el("selfPlayerName").value = "";
+      await saveState();
+      alert("Giocatore creato e collegato al tuo account Google!");
+    };
+
     document.querySelectorAll(".nav button").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
@@ -472,11 +577,17 @@
     });
 
     el("btnSaveLog").onclick = async () => {
+      if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare un turno.");
       const player = state.players.find(p => p.id === el("logPlayer").value);
-      if (!player) return alert("Seleziona o aggiungi prima un giocatore.");
+      if (!player) return alert("Seleziona o crea prima il tuo giocatore.");
+      if (!isAdmin && player.ownerUid !== currentUser.uid) {
+        return alert("Puoi registrare turni solo sul tuo giocatore.");
+      }
       const info = calcPreview();
       state.logs.push({
         id: "l_" + Date.now(),
+        kind: "turno",
+        ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
         playerId: player.id,
         playerName: player.name,
         taskName: info.task ? info.task.name : "Extra / Turno",
@@ -491,6 +602,33 @@
       el("logFinish").checked = false;
       await saveState();
       alert("Turno salvato!");
+    };
+
+    el("btnAddQuickMod").onclick = async () => {
+      if (!currentUser) return alert("Accedi con Google per aggiungere un bonus/malus.");
+      const myPlayer = getMyPlayer();
+      if (!myPlayer) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
+      const label = el("quickModLabel").value.trim() || "Bonus/Malus";
+      const pts = Number(el("quickModPts").value || 0);
+      if (!pts) return alert("Inserisci un punteggio diverso da 0.");
+      state.logs.push({
+        id: "l_" + Date.now(),
+        kind: "bonus_malus",
+        ownerUid: currentUser.uid,
+        playerId: myPlayer.id,
+        playerName: myPlayer.name,
+        taskName: `${pts > 0 ? "Bonus" : "Malus"}: ${label}`,
+        shift: "-",
+        finish: false,
+        extra: pts,
+        modNames: [],
+        points: pts,
+        date: new Date().toLocaleString("it-IT")
+      });
+      el("quickModLabel").value = "";
+      el("quickModPts").value = "0";
+      await saveState();
+      alert("Bonus/Malus aggiunto al tuo giocatore!");
     };
 
     el("btnUnlock").onclick = () => {
@@ -517,7 +655,7 @@
     el("btnAddPlayer").onclick = async () => {
       const name = el("newPlayerName").value.trim();
       if (!name) return;
-      state.players.push({ id: "p_" + Date.now(), name });
+      state.players.push({ id: "p_" + Date.now(), name, ownerUid: "" });
       el("newPlayerName").value = "";
       await saveState();
     };
@@ -539,51 +677,4 @@
 
     el("btnClearTasks").onclick = async () => {
       if (!confirm("Vuoi cancellare tutte le mansioni dal listone?")) return;
-      state.tasks = [];
-      await saveState();
-    };
-
-    el("btnAddMod").onclick = async () => {
-      const name = el("modName").value.trim();
-      if (!name) return;
-      state.modifiers.push({ id: "m_" + Date.now(), name, pts: Number(el("modPts").value || 0) });
-      el("modName").value = "";
-      await saveState();
-    };
-
-    el("btnChangePin").onclick = async () => {
-      const pin = el("newPinInput").value.trim();
-      if (!/^\d{6}$/.test(pin)) return alert("Inserisci esattamente 6 cifre.");
-      state.adminPin = pin;
-      el("newPinInput").value = "";
-      await saveState();
-      alert("PIN aggiornato.");
-    };
-
-    el("btnWipeDb").onclick = async () => {
-      if (!confirm("Svuotare mansioni, bonus/malus e storico turni su Firestore? (Il PIN resta invariato)")) return;
-      state.tasks = [];
-      state.modifiers = [];
-      state.logs = [];
-      await saveState();
-      alert("Database ripulito.");
-    };
-
-    try {
-      const snap = await getDoc(stateRef);
-      if (!snap.exists()) {
-        await setDoc(stateRef, DEFAULT_STATE);
-      }
-      onSnapshot(stateRef, (docSnap) => {
-        if (docSnap.exists()) {
-          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
-          clearError();
-          render();
-        }
-      }, (err) => showError(err.message));
-    } catch (err) {
-      showError(err.message);
-    }
-  </script>
-</body>
-</html>
+      state.tasks
