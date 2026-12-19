@@ -143,7 +143,6 @@
       <div class="stat"><div class="k">Capolista</div><div id="statLeader" class="v">-</div></div>
     </div>
 
-    <!-- CLASSIFICA -->
     <section id="tab-rank" class="tab active">
       <div class="card">
         <h2>Il tuo Giocatore</h2>
@@ -159,7 +158,6 @@
       </div>
     </section>
 
-    <!-- REGISTRA TURNO -->
     <section id="tab-log" class="tab">
       <div class="card">
         <h2>Registra Turno</h2>
@@ -206,7 +204,6 @@
       </div>
     </section>
 
-    <!-- STORICO -->
     <section id="tab-history" class="tab">
       <div class="card">
         <h2>Storico Turni e Bonus/Malus</h2>
@@ -214,7 +211,6 @@
       </div>
     </section>
 
-    <!-- LISTONE -->
     <section id="tab-rules" class="tab">
       <div class="card">
         <h2>Listone Mansioni</h2>
@@ -226,7 +222,6 @@
       </div>
     </section>
 
-    <!-- ADMIN -->
     <section id="tab-admin" class="tab">
       <div id="adminLockCard" class="card">
         <h2>Accesso Admin (PIN 6 cifre)</h2>
@@ -294,7 +289,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, onSnapshot
@@ -317,16 +312,6 @@
       modifiers: []
     };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
-    const db = getFirestore(app);
-    const stateRef = doc(db, "fantaporto", "main");
-
-    let state = structuredClone(DEFAULT_STATE);
-    let currentUser = null;
-    let isAdmin = false;
-
     const el = (id) => document.getElementById(id);
 
     function showError(msg) {
@@ -342,6 +327,25 @@
       el("statusText").textContent = "Sincronizzato";
       el("errBanner").classList.remove("show");
     }
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        el("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+    const stateRef = doc(db, "fantaporto", "main");
+
+    let state = structuredClone(DEFAULT_STATE);
+    let currentUser = null;
+    let isAdmin = false;
 
     async function saveState() {
       await setDoc(stateRef, state);
@@ -417,7 +421,6 @@
           }).join("")
         : `<div class="muted">Nessun giocatore.</div>`;
 
-      // Giocatore selezionabile per turni: utente normale vede solo il proprio giocatore, Admin vede tutti
       const selectablePlayers = isAdmin ? players : (myPlayer ? [myPlayer] : []);
       const prevPlayer = el("logPlayer").value;
       el("logPlayer").innerHTML = selectablePlayers.length
@@ -535,10 +538,14 @@
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment") {
+        if (
+          err?.code === "auth/popup-blocked" ||
+          err?.code === "auth/operation-not-supported-in-this-environment" ||
+          err?.code === "auth/cancelled-popup-request"
+        ) {
           await signInWithRedirect(auth, provider);
         } else {
-          alert("Accesso Google non riuscito: " + (err?.message || err));
+          alert("Accesso Google non riuscito: " + (err?.code || "") + " " + (err?.message || err));
         }
       }
     };
@@ -561,15 +568,6 @@
       await saveState();
       alert("Giocatore creato e collegato al tuo account Google!");
     };
-
-    document.querySelectorAll(".nav button").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-        btn.classList.add("active");
-        el("tab-" + btn.dataset.tab).classList.add("active");
-      };
-    });
 
     ["logTask", "logShift", "logFinish", "logExtra"].forEach(id => {
       el(id).addEventListener("input", calcPreview);
@@ -677,4 +675,60 @@
 
     el("btnClearTasks").onclick = async () => {
       if (!confirm("Vuoi cancellare tutte le mansioni dal listone?")) return;
-      state.tasks
+      state.tasks = [];
+      await saveState();
+    };
+
+    el("btnAddMod").onclick = async () => {
+      const name = el("modName").value.trim();
+      if (!name) return;
+      state.modifiers.push({ id: "m_" + Date.now(), name, pts: Number(el("modPts").value || 0) });
+      el("modName").value = "";
+      await saveState();
+    };
+
+    el("btnChangePin").onclick = async () => {
+      const pin = el("newPinInput").value.trim();
+      if (!/^\d{6}$/.test(pin)) return alert("Inserisci esattamente 6 cifre.");
+      state.adminPin = pin;
+      el("newPinInput").value = "";
+      await saveState();
+      alert("PIN aggiornato.");
+    };
+
+    el("btnWipeDb").onclick = async () => {
+      if (!confirm("Svuotare mansioni, bonus/malus e storico turni su Firestore? (Il PIN resta invariato)")) return;
+      state.tasks = [];
+      state.modifiers = [];
+      state.logs = [];
+      await saveState();
+      alert("Database ripulito.");
+    };
+
+    getRedirectResult(auth).catch((err) => {
+      if (err) alert("Errore rientro Google: " + (err.code || "") + " " + err.message);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      render();
+    });
+
+    try {
+      const snap = await getDoc(stateRef);
+      if (!snap.exists()) {
+        await setDoc(stateRef, DEFAULT_STATE);
+      }
+      onSnapshot(stateRef, (docSnap) => {
+        if (docSnap.exists()) {
+          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
+          clearError();
+          render();
+        }
+      }, (err) => showError(err.message));
+    } catch (err) {
+      showError(err.message);
+    }
+  </script>
+</body>
+</html>
