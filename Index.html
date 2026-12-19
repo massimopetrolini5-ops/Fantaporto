@@ -66,6 +66,17 @@
       border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+    .mode-btn {
+      margin: 0; padding: 12px 8px; border-radius: 12px;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      font-size: 14px; font-weight: 800;
+    }
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     .checks { display: grid; gap: 8px; margin-top: 8px; }
     .check {
       display: flex; align-items: center; gap: 10px;
@@ -110,6 +121,11 @@
       padding: 12px 16px; margin-bottom: 14px;
     }
     .rank-meta { text-align: right; }
+    .player-chip {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--panel-2); border: 1px solid var(--line);
+      font-size: 14px; font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -148,7 +164,7 @@
       <div class="card">
         <h2>Il tuo Giocatore</h2>
         <div id="myPlayerBox" class="muted">Accedi con Google per creare o collegare il tuo giocatore.</div>
-        <div class="row2" style="margin-top:10px;">
+        <div id="createPlayerRow" class="row2" style="margin-top:10px;">
           <input id="selfPlayerName" type="text" placeholder="Il tuo nome giocatore" />
           <button id="btnCreateMyPlayer" type="button" style="margin:0;">Crea il mio giocatore</button>
         </div>
@@ -161,48 +177,49 @@
 
     <section id="tab-log" class="tab">
       <div class="card">
-        <h2>Registra Turno</h2>
-        <label for="logPlayer">Giocatore</label>
-        <select id="logPlayer"></select>
+        <h2>Registra</h2>
 
-        <label for="logBaseMode">Punteggio di partenza</label>
-        <select id="logBaseMode">
-          <option value="turno">Turno (+6)</option>
-          <option value="ferie">Ferie (+5)</option>
-          <option value="riposo">Riposo (0 pt - escluso media)</option>
-        </select>
+        <div id="logPlayerChip" class="player-chip">Giocatore: -</div>
+        <div id="adminPlayerSelectWrap" style="display:none;">
+          <label for="logPlayer">Giocatore (Admin)</label>
+          <select id="logPlayer"></select>
+        </div>
 
+        <label>Cosa registri oggi?</label>
+        <div class="mode-grid">
+          <button type="button" class="mode-btn active" data-mode="turno">Turno</button>
+          <button type="button" class="mode-btn" data-mode="riposo">Riposo</button>
+          <button type="button" class="mode-btn" data-mode="ferie">Ferie</button>
+        </div>
+
+        <!-- Flusso TURNO: prima fascia, poi mansione, poi interruttori -->
         <div id="turnoFields">
+          <label for="logShift">Fascia oraria</label>
+          <select id="logShift">
+            <option value="G">Giorno (G)</option>
+            <option value="S">Sera (S)</option>
+            <option value="N">Notte (N)</option>
+          </select>
+
           <label for="logTask">Mansione (Avviamento)</label>
           <select id="logTask"></select>
 
-          <div class="row2">
-            <div>
-              <label for="logShift">Fascia</label>
-              <select id="logShift">
-                <option value="G">Giorno (G)</option>
-                <option value="S">Sera (S)</option>
-                <option value="N">Notte (N)</option>
-              </select>
-            </div>
-            <div>
-              <label for="logExtra">Extra libero (+/-)</label>
-              <input id="logExtra" type="number" value="0" step="1" />
-            </div>
-          </div>
-
           <div class="checks" style="margin-top:12px;">
-            <label class="check">
+            <label id="finishWrap" class="check">
               <input id="logFinish" type="checkbox" />
-              <span>A finire</span>
+              <span id="finishLabel">A finire</span>
             </label>
             <label id="ttSwapWrap" class="check" style="display:none;">
               <input id="logTtSwap" type="checkbox" />
               <span id="ttSwapLabel">Con cambio TT</span>
             </label>
           </div>
+
+          <label for="logExtra">Extra libero (+/-)</label>
+          <input id="logExtra" type="number" value="0" step="1" />
         </div>
 
+        <!-- Flusso FERIE / RIPOSO: solo eventuale manuale -->
         <div id="manualOnlyFields" style="display:none;">
           <label for="logManualExtra">Bonus / Malus manuale (+/-)</label>
           <input id="logManualExtra" type="number" value="0" step="1" />
@@ -211,9 +228,9 @@
         <label>Bonus / Malus fissi</label>
         <div id="logModifiers" class="checks"></div>
 
-        <div id="logPreview" class="preview-box">Totale turno: +6 pt</div>
+        <div id="logPreview" class="preview-box">Totale: +6 pt</div>
         <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
-        <button id="btnSaveLog" type="button">Salva Turno</button>
+        <button id="btnSaveLog" type="button">Salva</button>
       </div>
 
       <div class="card">
@@ -389,6 +406,19 @@
     let state = structuredClone(DEFAULT_STATE);
     let currentUser = null;
     let isAdmin = false;
+    let selectedMode = "turno";
+
+    function setMode(mode) {
+      selectedMode = mode;
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      calcPreview();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.onclick = () => setMode(btn.dataset.mode);
+    });
 
     async function saveState() {
       await setDoc(stateRef, state);
@@ -396,7 +426,10 @@
 
     function getMyPlayer() {
       if (!currentUser) return null;
-      return (state.players || []).find(p => p.ownerUid === currentUser.uid) || null;
+      const email = (currentUser.email || "").toLowerCase();
+      return (state.players || []).find(p =>
+        p.ownerUid === currentUser.uid || (email && (p.ownerEmail || "").toLowerCase() === email)
+      ) || null;
     }
 
     function canDeleteLog(logItem) {
@@ -415,9 +448,7 @@
       if (logItem.dayKey) return logItem.dayKey;
       const raw = String(logItem.date || "");
       const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-      if (m) {
-        return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-      }
+      if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
       return logItem.id || "unknown";
     }
 
@@ -436,7 +467,7 @@
     }
 
     function calcPreview() {
-      const baseMode = el("logBaseMode").value || "turno";
+      const baseMode = selectedMode;
       const isTurno = baseMode === "turno";
       el("turnoFields").style.display = isTurno ? "block" : "none";
       el("manualOnlyFields").style.display = isTurno ? "none" : "block";
@@ -457,23 +488,20 @@
           (baseMode === "riposo" ? " · Escluso dalla media giornaliera" : "");
 
         return {
-          task: null,
-          shift: "-",
-          baseMode,
-          baseStart,
-          taskBase: 0,
-          finishActive: false,
-          finishPts: 0,
-          ttPts: 0,
-          extra: manualExtra,
-          modsSum,
-          total,
+          task: null, shift: "-", baseMode, baseStart, taskBase: 0,
+          finishActive: false, finishPts: 0, ttPts: 0, extra: manualExtra, modsSum, total,
           modNames: checkedMods.map(c => c.dataset.name)
         };
       }
 
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       const shift = el("logShift").value || "G";
+
+      const hasFinish = Boolean(task?.hasFinish ?? (Number(task?.finishDelta || 0) !== 0));
+      el("finishWrap").style.display = hasFinish ? "flex" : "none";
+      if (!hasFinish) el("logFinish").checked = false;
+      const finishDelta = Number(task?.finishDelta || 0);
+      el("finishLabel").textContent = `A finire (${finishDelta >= 0 ? "+" : ""}${finishDelta})`;
 
       const isTt = Boolean(task?.ttSwap);
       el("ttSwapWrap").style.display = isTt ? "flex" : "none";
@@ -482,17 +510,16 @@
       el("ttSwapLabel").textContent = `Con cambio TT (${swapDelta >= 0 ? "+" : ""}${swapDelta} su ${shift})`;
 
       const taskBase = Number(task?.[shift] || 0);
-      const finishActive = el("logFinish").checked && Boolean(task?.hasFinish ?? (Number(task?.finishDelta || 0) !== 0));
-      const finishPts = finishActive ? Number(task?.finishDelta || 0) : 0;
+      const finishActive = hasFinish && el("logFinish").checked;
+      const finishPts = finishActive ? finishDelta : 0;
       const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
-
       const extra = Number(el("logExtra").value || 0);
       const total = baseStart + taskBase + finishPts + ttPts + extra + modsSum;
 
-      el("logPreview").textContent = `Totale turno: ${total >= 0 ? "+" : ""}${total} pt`;
+      el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
       el("logBreakdown").textContent =
-        `Partenza Turno +6` +
-        (task ? ` · ${task.name} ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
+        `Turno +6` +
+        (task ? ` · ${task.name} (${shift}) ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
         (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
         (ttPts ? ` · Cambio TT ${ttPts}` : "") +
         (extra ? ` · Extra ${extra >= 0 ? "+" : ""}${extra}` : "") +
@@ -525,12 +552,28 @@
       const myPlayer = getMyPlayer();
 
       el("myPlayerBox").innerHTML = !currentUser
-        ? "Accedi con Google qui sopra per creare il tuo giocatore."
+        ? "Accedi con Google qui sopra per creare o collegare il tuo giocatore."
         : myPlayer
-          ? `Il tuo giocatore collegato è: <strong>${myPlayer.name}</strong>. Puoi aggiungere e cancellare solo le tue voci.`
+          ? `Giocatore collegato in automatico: <strong>${myPlayer.name}</strong>.`
           : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
 
-      el("btnCreateMyPlayer").disabled = !currentUser || Boolean(myPlayer);
+      el("createPlayerRow").style.display = (!currentUser || myPlayer) ? "none" : "grid";
+
+      // Giocatore automatico in Registra
+      el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
+      if (isAdmin) {
+        const prev = el("logPlayer").value;
+        el("logPlayer").innerHTML = players.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+        if (players.some(p => p.id === prev)) el("logPlayer").value = prev;
+        const activeAdminPlayer = players.find(p => p.id === el("logPlayer").value) || myPlayer;
+        el("logPlayerChip").textContent = activeAdminPlayer ? `Giocatore: ${activeAdminPlayer.name}` : "Giocatore: nessuno";
+      } else if (myPlayer) {
+        el("logPlayerChip").textContent = `Giocatore: ${myPlayer.name}`;
+      } else {
+        el("logPlayerChip").textContent = currentUser
+          ? "Crea prima il tuo giocatore nella scheda Classifica"
+          : "Accedi con Google per collegare il tuo giocatore";
+      }
 
       const scores = Object.fromEntries(players.map(p => [p.id, 0]));
       logs.forEach(l => {
@@ -560,13 +603,6 @@
           }).join("")
         : `<div class="muted">Nessun giocatore.</div>`;
 
-      const selectablePlayers = isAdmin ? players : (myPlayer ? [myPlayer] : []);
-      const prevPlayer = el("logPlayer").value;
-      el("logPlayer").innerHTML = selectablePlayers.length
-        ? selectablePlayers.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
-        : `<option value="">${currentUser ? "Crea prima il tuo giocatore in Classifica" : "Accedi con Google"}</option>`;
-      if (selectablePlayers.some(p => p.id === prevPlayer)) el("logPlayer").value = prevPlayer;
-
       const prevTask = el("logTask").value;
       el("logTask").innerHTML = tasks.length
         ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
@@ -586,11 +622,7 @@
 
       el("historyList").innerHTML = logs.length
         ? [...logs].reverse().map(l => {
-            const tag = l.baseMode === "riposo"
-              ? "Riposo"
-              : l.baseMode === "ferie"
-                ? "Ferie"
-                : (l.taskName || "Turno");
+            const tag = l.baseMode === "riposo" ? "Riposo" : l.baseMode === "ferie" ? "Ferie" : (l.taskName || "Turno");
             const detail = l.kind === "bonus_malus" || l.baseMode !== "turno"
               ? ""
               : ` (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""})`;
@@ -613,22 +645,12 @@
         ? tasks.map(t => {
             const finTxt = (t.hasFinish ?? (Number(t.finishDelta || 0) !== 0)) ? `Fin ${t.finishDelta >= 0 ? "+" : ""}${t.finishDelta}` : "No fin";
             const ttTxt = t.ttSwap ? " · TT G-2/N-3" : "";
-            return `
-              <div class="list-item">
-                <div><strong>${t.name}</strong></div>
-                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · ${finTxt}${ttTxt}</div>
-              </div>
-            `;
+            return `<div class="list-item"><div><strong>${t.name}</strong></div><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · ${finTxt}${ttTxt}</div></div>`;
           }).join("")
-        : `<div class="muted">Listone vuoto. Aggiungi le tue mansioni in Admin.</div>`;
+        : `<div class="muted">Listone vuoto.</div>`;
 
       el("rulesMods").innerHTML = modifiers.length
-        ? modifiers.map(m => `
-            <div class="list-item">
-              <div>${m.name}</div>
-              <div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div>
-            </div>
-          `).join("")
+        ? modifiers.map(m => `<div class="list-item"><div>${m.name}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")
         : `<div class="muted">Nessun bonus/malus fisso.</div>`;
 
       el("adminPlayers").innerHTML = players.map(p => `
@@ -641,10 +663,7 @@
       el("adminTasks").innerHTML = tasks.length
         ? tasks.map(t => `
             <div class="list-item">
-              <div>
-                <strong>${t.name}</strong>
-                <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div>
-              </div>
+              <div><strong>${t.name}</strong><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div></div>
               <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
             </div>
           `).join("")
@@ -715,24 +734,31 @@
       state.players.push({
         id: "p_" + Date.now(),
         name,
-        ownerUid: currentUser.uid
+        ownerUid: currentUser.uid,
+        ownerEmail: (currentUser.email || "").toLowerCase()
       });
       el("selfPlayerName").value = "";
       await saveState();
       alert("Giocatore creato e collegato al tuo account Google!");
     };
 
-    ["logTask", "logShift", "logBaseMode", "logFinish", "logTtSwap", "logExtra", "logManualExtra"].forEach(id => {
+    ["logPlayer", "logTask", "logShift", "logFinish", "logTtSwap", "logExtra", "logManualExtra"].forEach(id => {
       el(id).addEventListener("input", calcPreview);
-      el(id).addEventListener("change", calcPreview);
+      el(id).addEventListener("change", () => {
+        if (id === "logPlayer") render();
+        else calcPreview();
+      });
     });
 
     el("btnSaveLog").onclick = async () => {
-      if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare un turno.");
-      const player = state.players.find(p => p.id === el("logPlayer").value);
-      if (!player) return alert("Seleziona o crea prima il tuo giocatore.");
+      if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare.");
+      const myPlayer = getMyPlayer();
+      const player = isAdmin
+        ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer)
+        : myPlayer;
+      if (!player) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
       if (!isAdmin && player.ownerUid !== currentUser.uid) {
-        return alert("Puoi registrare turni solo sul tuo giocatore.");
+        return alert("Puoi registrare solo sul tuo giocatore.");
       }
       const info = calcPreview();
       const now = new Date();
@@ -765,7 +791,7 @@
       el("logFinish").checked = false;
       el("logTtSwap").checked = false;
       await saveState();
-      alert("Registrazione salvata!");
+      alert("Salvato!");
     };
 
     el("btnAddQuickMod").onclick = async () => {
@@ -823,7 +849,7 @@
     el("btnAddPlayer").onclick = async () => {
       const name = el("newPlayerName").value.trim();
       if (!name) return;
-      state.players.push({ id: "p_" + Date.now(), name, ownerUid: "" });
+      state.players.push({ id: "p_" + Date.now(), name, ownerUid: "", ownerEmail: "" });
       el("newPlayerName").value = "";
       await saveState();
     };
