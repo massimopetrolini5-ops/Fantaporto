@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FANTAPORTO - App Campionato Turni</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0e1d33;
+      --panel-2: #142744;
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #060e1a 0%, var(--bg) 100%);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid; place-items: center; font-size: 22px;
+    }
+    .title { font-weight: 800; letter-spacing: 0.5px; font-size: 18px; }
+    .status { font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--accent-2); }
+    .dot.err { background: var(--danger); }
+    .banner {
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: none; font-size: 14px;
+    }
+    .banner.show { display: block; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; text-align: center;
+    }
+    .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat .v { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+    select, input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checks { display: grid; gap: 8px; margin-top: 8px; }
+    .check {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+      font-size: 14px;
+    }
+    .check input { width: auto; }
+    button {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 0;
+      background: var(--accent); color: #04101d; font-weight: 800; font-size: 15px; cursor: pointer;
+      margin-top: 12px;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+    button.danger { background: rgba(239, 68, 68, 0.2); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+    .pts { font-weight: 800; color: var(--accent-2); font-size: 16px; white-space: nowrap; }
+    .pts.neg { color: #fca5a5; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(7, 17, 31, 0.96); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; z-index: 20;
+    }
+    .nav button {
+      margin: 0; padding: 8px 4px; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 700; border-radius: 10px;
+    }
+    .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+    .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">⚓</div>
+        <div>
+          <div class="title">FANTAPORTO</div>
+          <div class="status">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">Connessione in corso...</span>
+          </div>
+        </div>
+      </div>
+      <span id="adminBadge" class="pill">Ospite</span>
+    </div>
+
+    <div id="errBanner" class="banner"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Giocatori</div><div id="statPlayers" class="v">0</div></div>
+      <div class="stat"><div class="k">Turni</div><div id="statLogs" class="v">0</div></div>
+      <div class="stat"><div class="k">Capolista</div><div id="statLeader" class="v">-</div></div>
+    </div>
+
+    <!-- CLASSIFICA -->
+    <section id="tab-rank" class="tab active">
+      <div class="card">
+        <h2>Classifica Generale</h2>
+        <div id="rankList" class="muted">In attesa dei dati...</div>
+      </div>
+    </section>
+
+    <!-- REGISTRA TURNO -->
+    <section id="tab-log" class="tab">
+      <div class="card">
+        <h2>Registra Turno</h2>
+        <label for="logPlayer">Giocatore</label>
+        <select id="logPlayer"></select>
+
+        <label for="logTask">Mansione</label>
+        <select id="logTask"></select>
+
+        <div class="row2">
+          <div>
+            <label for="logShift">Fascia</label>
+            <select id="logShift">
+              <option value="G">Giorno (G)</option>
+              <option value="S">Sera (S)</option>
+              <option value="N">Notte (N)</option>
+            </select>
+          </div>
+          <div>
+            <label for="logExtra">Extra libero (+/-)</label>
+            <input id="logExtra" type="number" value="0" step="1" />
+          </div>
+        </div>
+
+        <label class="check" style="margin-top:12px;">
+          <input id="logFinish" type="checkbox" />
+          <span>A finire (+2)</span>
+        </label>
+
+        <label>Bonus / Malus fissi</label>
+        <div id="logModifiers" class="checks"></div>
+
+        <div id="logPreview" class="preview-box">Totale turno: 0 pt</div>
+        <button id="btnSaveLog" type="button">Salva Turno</button>
+      </div>
+    </section>
+
+    <!-- STORICO -->
+    <section id="tab-history" class="tab">
+      <div class="card">
+        <h2>Storico Turni</h2>
+        <div id="historyList" class="muted">Nessun turno registrato.</div>
+      </div>
+    </section>
+
+    <!-- LISTONE -->
+    <section id="tab-rules" class="tab">
+      <div class="card">
+        <h2>Listone Mansioni</h2>
+        <div id="rulesTasks"></div>
+      </div>
+      <div class="card">
+        <h2>Bonus / Malus Fissi</h2>
+        <div id="rulesMods"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab">
+      <div id="adminLockCard" class="card">
+        <h2>Accesso Admin (PIN 6 cifre)</h2>
+        <p class="muted">PIN predefinito iniziale: <strong>123456</strong>. Cambialo appena entri.</p>
+        <label for="pinInput">Codice PIN</label>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" />
+        <button id="btnUnlock" type="button">Sblocca Pannello Admin</button>
+      </div>
+
+      <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h2>Gestione Giocatori</h2>
+          <div class="row2">
+            <input id="newPlayerName" type="text" placeholder="Nome giocatore" />
+            <button id="btnAddPlayer" type="button" style="margin:0;">Aggiungi</button>
+          </div>
+          <div id="adminPlayers" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Nuova Mansione</h2>
+          <input id="taskName" type="text" placeholder="Nome mansione" />
+          <div class="row2">
+            <input id="taskG" type="number" placeholder="Giorno" value="3" />
+            <input id="taskS" type="number" placeholder="Sera" value="4" />
+          </div>
+          <div class="row2">
+            <input id="taskN" type="number" placeholder="Notte" value="5" />
+            <input id="taskFinish" type="number" placeholder="A finire" value="2" />
+          </div>
+          <button id="btnAddTask" type="button">Salva Mansione</button>
+        </div>
+
+        <div class="card">
+          <h2>Nuovo Bonus / Malus Fisso</h2>
+          <div class="row2">
+            <input id="modName" type="text" placeholder="Es. Guasto mezzo" />
+            <input id="modPts" type="number" placeholder="Punti" value="-2" />
+          </div>
+          <button id="btnAddMod" type="button">Salva Bonus/Malus</button>
+        </div>
+
+        <div class="card">
+          <h2>Sicurezza PIN Admin</h2>
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
+          <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
+          <button id="btnLockAdmin" type="button" class="danger">Blocca Admin</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button type="button" class="active" data-tab="rank">Classifica</button>
+    <button type="button" data-tab="log">Registra</button>
+    <button type="button" data-tab="history">Storico</button>
+    <button type="button" data-tab="rules">Listone</button>
+    <button type="button" data-tab="admin">Admin</button>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgdC7V_Xgo4DgFAx2wXgfBByehuZOuMXs",
+      authDomain: "fantaportovte.firebaseapp.com",
+      projectId: "fantaportovte",
+      storageBucket: "fantaportovte.firebasestorage.app",
+      messagingSenderId: "570661661279",
+      appId: "1:570661661279:web:5acba16891038526fb09ea"
+    };
+
+    const DEFAULT_STATE = {
+      adminPin: "123456",
+      players: [],
+      logs: [],
+      tasks: [
+        { id: "t1", name: "Gru Banchina", G: 4, S: 5, N: 6, finish: 2 },
+        { id: "t2", name: "Rizzaggio", G: 3, S: 4, N: 5, finish: 2 },
+        { id: "t3", name: "Verifiche", G: 3, S: 4, N: 4, finish: 1 },
+        { id: "t4", name: "Trattore Piazzale", G: 2, S: 3, N: 4, finish: 1 },
+        { id: "t5", name: "Reach Stacker", G: 4, S: 5, N: 6, finish: 2 },
+        { id: "t6", name: "Carrello Elevatore", G: 2, S: 3, N: 3, finish: 1 },
+        { id: "t7", name: "Spunta / Tally", G: 2, S: 2, N: 3, finish: 1 },
+        { id: "t8", name: "Gate / Varco", G: 1, S: 2, N: 2, finish: 1 },
+        { id: "t9", name: "Reefer / Frigo", G: 3, S: 3, N: 4, finish: 1 },
+        { id: "t10", name: "Pulizia / Riordino", G: 1, S: 1, N: 2, finish: 1 },
+        { id: "t11", name: "Coordinamento", G: 4, S: 5, N: 6, finish: 2 },
+        { id: "t12", name: "Riserva / Jolly", G: 2, S: 2, N: 3, finish: 1 },
+        { id: "t13", name: "Straordinario Nave", G: 5, S: 6, N: 7, finish: 3 }
+      ],
+      modifiers: [
+        { id: "m1", name: "Guasto mezzo in corsa", pts: 2 },
+        { id: "m2", name: "Attesa sosta lunga", pts: -1 },
+        { id: "m3", name: "Cambio nave improvviso", pts: 2 },
+        { id: "m4", name: "Errore spunta / documento", pts: -3 }
+      ]
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const stateRef = doc(db, "fantaporto", "main");
+
+    let state = structuredClone(DEFAULT_STATE);
+    let isAdmin = false;
+
+    const el = (id) => document.getElementById(id);
+
+    function showError(msg) {
+      el("statusDot").className = "dot err";
+      el("statusText").textContent = "ERRORE DB";
+      const b = el("errBanner");
+      b.textContent = "Connessione Firestore non attiva: " + msg;
+      b.classList.add("show");
+    }
+
+    function clearError() {
+      el("statusDot").className = "dot ok";
+      el("statusText").textContent = "Sincronizzato";
+      el("errBanner").classList.remove("show");
+    }
+
+    async function saveState() {
+      await setDoc(stateRef, state, { merge: true });
+    }
+
+    function calcPreview() {
+      const task = state.tasks.find(t => t.id === el("logTask").value) || state.tasks[0];
+      const shift = el("logShift").value || "G";
+      const finish = el("logFinish").checked ? Number(task?.finish || 0) : 0;
+      const extra = Number(el("logExtra").value || 0);
+      const checkedMods = [...document.querySelectorAll(".mod-chk:checked")];
+      const modsSum = checkedMods.reduce((acc, c) => acc + Number(c.dataset.pts || 0), 0);
+      const base = Number(task?.[shift] || 0);
+      const total = base + finish + extra + modsSum;
+      el("logPreview").textContent = `Totale turno: ${total >= 0 ? "+" : ""}${total} pt`;
+      return { task, shift, finish, extra, modsSum, total, modNames: checkedMods.map(c => c.dataset.name) };
+    }
+
+    function render() {
+      const players = state.players || [];
+      const logs = state.logs || [];
+      const scores = Object.fromEntries(players.map(p => [p.id, 0]));
+      logs.forEach(l => {
+        if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0);
+      });
+      const ranked = [...players].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
+
+      el("statPlayers").textContent = players.length;
+      el("statLogs").textContent = logs.length;
+      el("statLeader").textContent = ranked[0] ? ranked[0].name.split(" ")[0] : "-";
+
+      el("rankList").innerHTML = ranked.length
+        ? ranked.map((p, i) => {
+            const pts = scores[p.id] || 0;
+            return `<div class="list-item"><div><strong>#${i + 1} ${p.name}</strong></div><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div></div>`;
+          }).join("")
+        : `<div class="muted">Nessun giocatore. Aggiungili dalla scheda Admin.</div>`;
+
+      const prevPlayer = el("logPlayer").value;
+      el("logPlayer").innerHTML = players.length
+        ? players.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
+        : `<option value="">Aggiungi un giocatore in Admin</option>`;
+      if (players.some(p => p.id === prevPlayer)) el("logPlayer").value = prevPlayer;
+
+      const prevTask = el("logTask").value;
+      el("logTask").innerHTML = (state.tasks || []).map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      if ((state.tasks || []).some(t => t.id === prevTask)) el("logTask").value = prevTask;
+
+      el("logModifiers").innerHTML = (state.modifiers || []).map(m => `
+        <label class="check">
+          <input type="checkbox" class="mod-chk" data-pts="${m.pts}" data-name="${m.name}" />
+          <span>${m.name} (${m.pts >= 0 ? "+" : ""}${m.pts})</span>
+        </label>
+      `).join("");
+      document.querySelectorAll(".mod-chk").forEach(c => c.addEventListener("change", calcPreview));
+      calcPreview();
+
+      el("historyList").innerHTML = logs.length
+        ? [...logs].reverse().map(l => `
+            <div class="list-item">
+              <div>
+                <strong>${l.playerName}</strong> · ${l.taskName} (${l.shift}${l.finish ? " + finire" : ""})
+                <div class="muted">${l.date || ""}${l.modNames?.length ? " · " + l.modNames.join(", ") : ""}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
+                ${isAdmin ? `<button type="button" class="danger" style="width:auto;margin:0;padding:6px 10px;" data-del-log="${l.id}">✕</button>` : ""}
+              </div>
+            </div>
+          `).join("")
+        : `<div class="muted">Nessun turno registrato.</div>`;
+
+      el("rulesTasks").innerHTML = (state.tasks || []).map(t => `
+        <div class="list-item">
+          <div><strong>${t.name}</strong></div>
+          <div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finish}</div>
+        </div>
+      `).join("");
+
+      el("rulesMods").innerHTML = (state.modifiers || []).map(m => `
+        <div class="list-item">
+          <div>${m.name}</div>
+          <div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div>
+        </div>
+      `).join("");
+
+      el("adminPlayers").innerHTML = players.map(p => `
+        <div class="list-item">
+          <span>${p.name}</span>
+          <button type="button" class="danger" style="width:auto;margin:0;padding:6px 10px;" data-del-player="${p.id}">Rimuovi</button>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-del-log]").forEach(btn => {
+        btn.onclick = async () => {
+          state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
+          await saveState();
+        };
+      });
+      document.querySelectorAll("[data-del-player]").forEach(btn => {
+        btn.onclick = async () => {
+          state.players = state.players.filter(x => x.id !== btn.dataset.delPlayer);
+          await saveState();
+        };
+      });
+    }
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        el("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    ["logTask", "logShift", "logFinish", "logExtra"].forEach(id => {
+      el(id).addEventListener("input", calcPreview);
+      el(id).addEventListener("change", calcPreview);
+    });
+
+    el("btnSaveLog").onclick = async () => {
+      const player = state.players.find(p => p.id === el("logPlayer").value);
+      if (!player) return alert("Seleziona o aggiungi prima un giocatore.");
+      const info = calcPreview();
+      state.logs.push({
+        id: "l_" + Date.now(),
+        playerId: player.id,
+        playerName: player.name,
+        taskName: info.task.name,
+        shift: info.shift,
+        finish: el("logFinish").checked,
+        extra: info.extra,
+        modNames: info.modNames,
+        points: info.total,
+        date: new Date().toLocaleString("it-IT")
+      });
+      el("logExtra").value = "0";
+      el("logFinish").checked = false;
+      await saveState();
+      alert("Turno salvato!");
+    };
+
+    el("btnUnlock").onclick = () => {
+      if (el("pinInput").value.trim() === (state.adminPin || "123456")) {
+        isAdmin = true;
+        el("adminBadge").textContent = "Admin";
+        el("adminLockCard").style.display = "none";
+        el("adminPanel").style.display = "block";
+        render();
+      } else {
+        alert("PIN errato.");
+      }
+    };
+
+    el("btnLockAdmin").onclick = () => {
+      isAdmin = false;
+      el("pinInput").value = "";
+      el("adminBadge").textContent = "Ospite";
+      el("adminLockCard").style.display = "block";
+      el("adminPanel").style.display = "none";
+      render();
+    };
+
+    el("btnAddPlayer").onclick = async () => {
+      const name = el("newPlayerName").value.trim();
+      if (!name) return;
+      state.players.push({ id: "p_" + Date.now(), name });
+      el("newPlayerName").value = "";
+      await saveState();
+    };
+
+    el("btnAddTask").onclick = async () => {
+      const name = el("taskName").value.trim();
+      if (!name) return;
+      state.tasks.push({
+        id: "t_" + Date.now(),
+        name,
+        G: Number(el("taskG").value || 0),
+        S: Number(el("taskS").value || 0),
+        N: Number(el("taskN").value || 0),
+        finish: Number(el("taskFinish").value || 0)
+      });
+      el("taskName").value = "";
+      await saveState();
+    };
+
+    el("btnAddMod").onclick = async () => {
+      const name = el("modName").value.trim();
+      if (!name) return;
+      state.modifiers.push({ id: "m_" + Date.now(), name, pts: Number(el("modPts").value || 0) });
+      el("modName").value = "";
+      await saveState();
+    };
+
+    el("btnChangePin").onclick = async () => {
+      const pin = el("newPinInput").value.trim();
+      if (!/^\d{6}$/.test(pin)) return alert("Inserisci esattamente 6 cifre.");
+      state.adminPin = pin;
+      el("newPinInput").value = "";
+      await saveState();
+      alert("PIN aggiornato.");
+    };
+
+    try {
+      const snap = await getDoc(stateRef);
+      if (!snap.exists()) {
+        await setDoc(stateRef, DEFAULT_STATE);
+      }
+      onSnapshot(stateRef, (docSnap) => {
+        if (docSnap.exists()) {
+          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
+          clearError();
+          render();
+        }
+      }, (err) => showError(err.message));
+    } catch (err) {
+      showError(err.message);
+    }
+  </script>
+</body>
+</html>
