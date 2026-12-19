@@ -1,0 +1,11 @@
+# Plain static site: a single HTML page with inline CSS/JS (Firebase is loaded
+# from its CDN), so there is no build step and no Node version is needed.
+[build]
+  publish = "."
+
+# The page is named "Index.html" (capital I), but the site root looks for a
+# lowercase "index.html". Serve the existing file at "/" without renaming it.
+[[redirects]]
+  from = "/"
+  to = "/Index.html"
+  status = 200
