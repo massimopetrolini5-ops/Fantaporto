@@ -19,29 +19,30 @@
       --radius: 16px;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      overflow-x: hidden;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: linear-gradient(180deg, #060e1a 0%, var(--bg) 100%);
       color: var(--text);
       padding-top: 66px;
       padding-bottom: 92px;
     }
-    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; width: 100%; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 14px 16px; margin-bottom: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .logo {
-      width: 44px; height: 44px; border-radius: 12px;
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
       background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35);
       display: grid; place-items: center; font-size: 22px;
     }
     .title { font-weight: 800; letter-spacing: 0.5px; font-size: 18px; }
     .status { font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
     .dot.ok { background: var(--accent-2); }
     .dot.err { background: var(--danger); }
     .banner {
@@ -49,18 +50,22 @@
       border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: none; font-size: 14px;
     }
     .banner.show { display: block; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
     .stat {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-      padding: 12px; text-align: center;
+      padding: 12px 8px; text-align: center; min-width: 0; overflow: hidden;
     }
     .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
-    .stat .v { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .stat .v {
+      font-size: clamp(14px, 4.2vw, 22px); font-weight: 800; color: var(--accent); margin-top: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 14px;
+      padding: 16px; margin-bottom: 14px; min-width: 0;
     }
     h2 { margin: 0 0 12px; font-size: 16px; }
+    h3 { margin: 14px 0 8px; font-size: 14px; color: var(--accent); }
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
     select, input {
       width: 100%; padding: 11px 12px; border-radius: 10px;
@@ -89,7 +94,7 @@
       display: grid; grid-template-columns: 1.5fr 0.9fr auto; gap: 8px; align-items: center;
       margin-bottom: 8px;
     }
-    .manual-row input { margin: 0; }
+    .manual-row input { margin: 0; min-width: 0; }
     button {
       width: 100%; padding: 12px 14px; border-radius: 12px; border: 0;
       background: var(--accent); color: #04101d; font-weight: 800; font-size: 15px; cursor: pointer;
@@ -100,8 +105,9 @@
     .list-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 11px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
-      margin-bottom: 8px;
+      margin-bottom: 8px; min-width: 0;
     }
+    .list-item > div:first-child { min-width: 0; overflow-wrap: anywhere; }
     .pts { font-weight: 800; color: var(--accent-2); font-size: 16px; white-space: nowrap; }
     .pts.neg { color: #fca5a5; }
     .muted { color: var(--muted); font-size: 12px; }
@@ -110,28 +116,32 @@
     .nav {
       position: fixed; left: 0; right: 0; top: 0;
       background: rgba(7, 17, 31, 0.96); border-bottom: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; z-index: 30;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 2px; z-index: 30;
     }
     .nav button {
-      margin: 0; padding: 8px 4px; background: transparent; color: var(--muted);
-      font-size: 11px; font-weight: 700; border-radius: 10px;
+      margin: 0; padding: 8px 2px; background: transparent; color: var(--muted);
+      font-size: 10px; font-weight: 700; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
-    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
     .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 12px; }
-    .actions-inline { display: flex; gap: 6px; align-items: center; }
+    .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .auth-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 12px 16px; margin-bottom: 14px;
     }
-    .rank-meta { text-align: right; }
+    .rank-meta { text-align: right; flex-shrink: 0; }
     .player-chip {
       padding: 10px 12px; border-radius: 10px;
       background: var(--panel-2); border: 1px solid var(--line);
       font-size: 14px; font-weight: 700;
     }
+    .month-block {
+      border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px;
+    }
+    .month-block:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
   </style>
 </head>
 <body>
@@ -140,6 +150,7 @@
     <button type="button" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
+    <button type="button" data-tab="months">Mesi</button>
     <button type="button" data-tab="admin">Admin</button>
   </nav>
 
@@ -206,7 +217,6 @@
           <button type="button" class="mode-btn" data-mode="riposo">Riposo</button>
         </div>
 
-        <!-- TURNO (+6): fascia, mansione, a finire, cambio TT, bonus/malus manuali multipli -->
         <div id="turnoSection">
           <label for="logShift">Fascia oraria</label>
           <select id="logShift">
@@ -230,7 +240,6 @@
           </div>
         </div>
 
-        <!-- FERIE (+4): donazione sangue + bonus/malus manuali multipli -->
         <div id="ferieSection" style="display:none;">
           <div class="checks" style="margin-top:12px;">
             <label class="check">
@@ -240,12 +249,10 @@
           </div>
         </div>
 
-        <!-- RIPOSO (+5): bloccato, niente extra o bonus/malus -->
         <div id="riposoSection" style="display:none;">
           <p class="muted" style="margin-top:12px;">Riposo: +5 punti fissi, escluso dalla media giornaliera. Nessuna altra opzione disponibile.</p>
         </div>
 
-        <!-- Bonus / Malus manuali multipli (solo Turno e Ferie) -->
         <div id="manualModsSection">
           <label>Bonus / Malus manuali</label>
           <div id="manualModsList"></div>
@@ -273,6 +280,14 @@
       <div class="card">
         <h2>Voci Speciali</h2>
         <div id="rulesMods"></div>
+      </div>
+    </section>
+
+    <section id="tab-months" class="tab">
+      <div class="card">
+        <h2>Risultati Mensili</h2>
+        <p class="muted">Classifica e media giornaliera raggruppate mese per mese (Riposo escluso dalla media).</p>
+        <div id="monthsList" class="muted">Nessun dato mensile disponibile.</div>
       </div>
     </section>
 
@@ -324,6 +339,7 @@
           <h2>Sicurezza PIN e Database</h2>
           <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
           <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
+          <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
           <button id="btnWipeDb" type="button" class="danger">Svuota Listoni + Storico su Firestore</button>
           <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
         </div>
@@ -492,6 +508,19 @@
       return logItem.id || "unknown";
     }
 
+    function extractMonthKey(logItem) {
+      const dayKey = extractDayKey(logItem);
+      const m = dayKey.match(/^(\d{4}-\d{2})/);
+      return m ? m[1] : "senza-data";
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (monthKey === "senza-data") return "Senza data";
+      const [y, m] = monthKey.split("-");
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      return d.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+    }
+
     function computeDailyAverage(playerId, logs) {
       const byDay = new Map();
       logs.forEach(l => {
@@ -557,7 +586,6 @@
         };
       }
 
-      // TURNO
       el("turnoSection").style.display = "block";
       el("ferieSection").style.display = "none";
 
@@ -607,6 +635,57 @@
         el("btnGoogleLogin").style.display = "inline-block";
         el("btnGoogleLogout").style.display = "none";
       }
+    }
+
+    function renderMonths(players, logs) {
+      if (!logs.length) {
+        el("monthsList").innerHTML = `<div class="muted">Nessun dato mensile disponibile.</div>`;
+        return;
+      }
+      const byMonth = new Map();
+      logs.forEach(l => {
+        const mk = extractMonthKey(l);
+        if (!byMonth.has(mk)) byMonth.set(mk, []);
+        byMonth.get(mk).push(l);
+      });
+      const monthKeys = [...byMonth.keys()].sort().reverse();
+
+      el("monthsList").innerHTML = monthKeys.map(mk => {
+        const mLogs = byMonth.get(mk);
+        const scores = Object.fromEntries(players.map(p => [p.id, 0]));
+        mLogs.forEach(l => {
+          if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0);
+          else scores[l.playerId] = (scores[l.playerId] || 0) + Number(l.points || 0);
+        });
+        const entries = Object.entries(scores)
+          .map(([pid, pts]) => {
+            const p = players.find(x => x.id === pid);
+            const name = p ? p.name : (mLogs.find(x => x.playerId === pid)?.playerName || "Giocatore");
+            const { avg, days } = computeDailyAverage(pid, mLogs);
+            return { pid, name, pts, avg, days };
+          })
+          .filter(x => x.days > 0 || x.pts !== 0)
+          .sort((a, b) => b.pts - a.pts);
+
+        const label = formatMonthLabel(mk);
+        return `
+          <div class="month-block">
+            <h3>${label.charAt(0).toUpperCase() + label.slice(1)}</h3>
+            ${entries.map((e, i) => {
+              const avgTxt = e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`;
+              return `
+                <div class="list-item">
+                  <div><strong>#${i + 1} ${e.name}</strong></div>
+                  <div class="rank-meta">
+                    <div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div>
+                    <div class="muted">${avgTxt}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }).join("");
     }
 
     function render() {
@@ -700,6 +779,8 @@
             `;
           }).join("")
         : `<div class="muted">Nessuna registrazione.</div>`;
+
+      renderMonths(players, logs);
 
       el("rulesTasks").innerHTML = tasks.length
         ? tasks.map(t => {
@@ -918,6 +999,14 @@
       el("newPinInput").value = "";
       await saveState();
       alert("PIN aggiornato.");
+    };
+
+    el("btnResetPoints").onclick = async () => {
+      if (!confirm("Azzerare tutti i punti e lo storico turni di ogni giocatore? (Giocatori, listone e PIN restano invariati)")) return;
+      if (!confirm("Conferma finale: l'operazione cancellerà tutto lo storico su Firestore.")) return;
+      state.logs = [];
+      await saveState();
+      alert("Punti e storico azzerati.");
     };
 
     el("btnWipeDb").onclick = async () => {
