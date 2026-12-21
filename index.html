@@ -76,6 +76,7 @@
       border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
     .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
     .mode-btn {
       margin: 0; padding: 12px 8px; border-radius: 12px;
@@ -277,7 +278,12 @@
         </div>
 
         <div id="riposoSection" style="display:none;">
-          <p class="muted" style="margin-top:12px;">Riposo: +5 punti fissi, escluso dalla media giornaliera. Nessuna altra opzione disponibile.</p>
+          <p id="riposoInfoText" class="muted" style="margin-top:12px;">Riposo: punti fissi, escluso dalla media giornaliera.</p>
+        </div>
+
+        <div id="globalModsWrap" style="display:none; margin-top:12px;">
+          <label>Bonus / Malus globali fissi (premi per attivare)</label>
+          <div id="globalModsButtons" class="fixed-opts-grid"></div>
         </div>
 
         <div id="manualModsSection">
@@ -305,7 +311,7 @@
         <div id="rulesTasks"></div>
       </div>
       <div class="card">
-        <h2>Voci Speciali</h2>
+        <h2>Voci Speciali e Base</h2>
         <div id="rulesMods"></div>
       </div>
     </section>
@@ -328,6 +334,48 @@
       </div>
 
       <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h2>Punteggi Base Giornata e Cambio TT</h2>
+          <div class="row2">
+            <div>
+              <label for="baseTurnoInput">Base Turno</label>
+              <input id="baseTurnoInput" type="number" value="6" />
+            </div>
+            <div>
+              <label for="baseFerieInput">Base Ferie</label>
+              <input id="baseFerieInput" type="number" value="4" />
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label for="baseRiposoInput">Base Riposo</label>
+              <input id="baseRiposoInput" type="number" value="5" />
+            </div>
+            <div>
+              <label for="bloodPtsInput">Donazione sangue (in Ferie)</label>
+              <input id="bloodPtsInput" type="number" value="2" />
+            </div>
+          </div>
+          <label>Delta Cambio TT (Giorno / Sera / Notte)</label>
+          <div class="row3">
+            <input id="ttSwapGInput" type="number" placeholder="G" value="2" />
+            <input id="ttSwapSInput" type="number" placeholder="S" value="0" />
+            <input id="ttSwapNInput" type="number" placeholder="N" value="3" />
+          </div>
+          <button id="btnSaveBasePts" type="button" class="secondary">Salva Punteggi Base e TT</button>
+        </div>
+
+        <div class="card">
+          <h2>Bonus / Malus Globali Fissi (validi per tutti)</h2>
+          <div class="manual-row" style="margin-top:8px;">
+            <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly" />
+            <input id="globalModPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnAddGlobalMod" type="button" class="mini-btn">Salva</button>
+          </div>
+          <button id="btnCancelEditGlobalMod" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Globale</button>
+          <div id="adminGlobalMods" style="margin-top:10px;"></div>
+        </div>
+
         <div class="card">
           <h2>Gestione Giocatori</h2>
           <div class="row2">
@@ -355,17 +403,10 @@
 
           <button id="btnAddTask" type="button">Salva Mansione</button>
           <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
-          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Listone Base Avviamento</button>
+          <button id="btnInvertSigns" type="button" class="secondary">Inverti tutti i segni del listone attuale (+/-)</button>
+          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Listone Base Invertito (tosti = malus)</button>
           <button id="btnClearTasks" type="button" class="danger">Svuota Tutto il Listone Mansioni</button>
           <div id="adminTasks" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="card">
-          <h2>Punti Donazione Sangue (Ferie)</h2>
-          <div class="row2">
-            <input id="bloodPtsInput" type="number" value="2" />
-            <button id="btnSaveBloodPts" type="button" class="secondary" style="margin:0;">Salva Punti</button>
-          </div>
         </div>
 
         <div class="card">
@@ -398,24 +439,31 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
+    // Segni già invertiti: lavori più tosti = malus (-), lavori migliori/leggeri = bonus (+)
     const BASE_TASKS = [
-      { id: "t_verifiche", name: "Verifiche", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_house", name: "House", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_svuotamento", name: "Svuotamento", G: 3, S: 0, N: 4, finishDelta: -2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_stk_piazzale", name: "STK Piazzale / Front", G: -2, S: 0, N: -2, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_gomma_piazza", name: "Gomma Piazza", G: 1, S: -2, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_smarcatore", name: "Smarcatore", G: -1, S: 1, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_tt_cambio", name: "TT (con cambio)", G: 1, S: 0, N: 2, finishDelta: -1, hasFinish: true, ttSwap: true, customOptions: [] },
-      { id: "t_stk_ferrovia", name: "STK Ferrovia", G: 2, S: 0, N: 3, finishDelta: -2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_lavoretti", name: "Lavoretti (DISP - Fuori)", G: -2, S: 0, N: -3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_ppss", name: "PPSS - Frigo - Pitstop", G: -3, S: 0, N: -4, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_disp", name: "DISP", G: -4, S: 0, N: -5, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_stk_rtg_nave", name: "STK / RTG Nave", G: 1, S: 0, N: -1, finishDelta: -2, hasFinish: true, ttSwap: false, customOptions: [] }
+      { id: "t_verifiche", name: "Verifiche", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
+      { id: "t_house", name: "House", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
+      { id: "t_svuotamento", name: "Svuotamento", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
+      { id: "t_stk_piazzale", name: "STK Piazzale / Front", G: 2, S: 0, N: 2, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_gomma_piazza", name: "Gomma Piazza", G: -1, S: 2, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_smarcatore", name: "Smarcatore", G: 1, S: -1, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_tt_cambio", name: "TT (con cambio)", G: -1, S: 0, N: -2, finishDelta: 1, hasFinish: true, ttSwap: true, customOptions: [] },
+      { id: "t_stk_ferrovia", name: "STK Ferrovia", G: -2, S: 0, N: -3, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
+      { id: "t_lavoretti", name: "Lavoretti (DISP - Fuori)", G: 2, S: 0, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_ppss", name: "PPSS - Frigo - Pitstop", G: 3, S: 0, N: 4, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_disp", name: "DISP", G: 4, S: 0, N: 5, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
+      { id: "t_stk_rtg_nave", name: "STK / RTG Nave", G: -1, S: 0, N: 1, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] }
     ];
 
     const DEFAULT_STATE = {
       adminPin: "123456",
+      baseTurnoPts: 6,
+      baseFeriePts: 4,
+      baseRiposoPts: 5,
       bloodDonationPts: 2,
+      ttSwapG: 2,
+      ttSwapS: 0,
+      ttSwapN: 3,
       players: [],
       logs: [],
       tasks: BASE_TASKS,
@@ -461,6 +509,8 @@
     let editingTaskId = null;
     let editingFixedOpts = [];
     let selectedFixedOptIndices = new Set();
+    let selectedGlobalModIds = new Set();
+    let editingGlobalModId = null;
     let lastRenderedTaskId = null;
 
     function getTaskFixedOptions(task) {
@@ -475,6 +525,22 @@
       }
       return [];
     }
+
+    function getGlobalModifiers() {
+      return (state.modifiers || [])
+        .map(m => ({ id: m.id, label: String(m.label || "").trim(), pts: Number(m.pts || 0) }))
+        .filter(m => m.id && m.label && m.pts !== 0);
+    }
+
+    function resetGlobalModForm() {
+      editingGlobalModId = null;
+      el("globalModLabel").value = "";
+      el("globalModPts").value = 0;
+      el("btnAddGlobalMod").textContent = "Salva";
+      el("btnCancelEditGlobalMod").style.display = "none";
+    }
+
+    el("btnCancelEditGlobalMod").onclick = resetGlobalModForm;
 
     function renderTaskFixedOptRows() {
       const wrap = el("taskFixedOptsRows");
@@ -598,8 +664,9 @@
     }
 
     function getTtSwapDelta(shift) {
-      if (shift === "G") return -2;
-      if (shift === "N") return -3;
+      if (shift === "G") return Number(state.ttSwapG ?? 2);
+      if (shift === "S") return Number(state.ttSwapS ?? 0);
+      if (shift === "N") return Number(state.ttSwapN ?? 3);
       return 0;
     }
 
@@ -677,27 +744,72 @@
       });
     }
 
+    function renderGlobalModsButtons() {
+      const mods = getGlobalModifiers();
+      const wrap = el("globalModsWrap");
+      const box = el("globalModsButtons");
+      if (!mods.length || selectedMode === "riposo") {
+        wrap.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      wrap.style.display = "block";
+      box.innerHTML = mods.map(m => {
+        const active = selectedGlobalModIds.has(m.id);
+        const negClass = m.pts < 0 ? "neg" : "";
+        const sign = m.pts >= 0 ? "+" : "";
+        return `
+          <button type="button" class="fixed-opt-btn ${negClass} ${active ? "active" : ""}" data-gmod-id="${m.id}">
+            ${m.label} (${sign}${m.pts})
+          </button>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-gmod-id]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.gmodId;
+          if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id);
+          else selectedGlobalModIds.add(id);
+          renderGlobalModsButtons();
+          calcPreview();
+        };
+      });
+    }
+
     function calcPreview() {
       const baseMode = selectedMode;
+      const baseTurno = Number(state.baseTurnoPts ?? 6);
+      const baseFerie = Number(state.baseFeriePts ?? 4);
+      const baseRiposo = Number(state.baseRiposoPts ?? 5);
       const bloodPts = Number(state.bloodDonationPts ?? 2);
+
       el("bloodDonationLabel").textContent = `Donazione sangue (${bloodPts >= 0 ? "+" : ""}${bloodPts})`;
+      el("riposoInfoText").textContent = `Riposo: ${baseRiposo >= 0 ? "+" : ""}${baseRiposo} punti fissi, escluso dalla media giornaliera. Nessuna altra opzione disponibile.`;
 
       if (baseMode === "riposo") {
         el("turnoSection").style.display = "none";
         el("ferieSection").style.display = "none";
         el("riposoSection").style.display = "block";
+        el("globalModsWrap").style.display = "none";
         el("manualModsSection").style.display = "none";
-        el("logPreview").textContent = "Totale: +5 pt";
-        el("logBreakdown").textContent = "Riposo +5 · Escluso dalla media giornaliera";
+        el("logPreview").textContent = `Totale: ${baseRiposo >= 0 ? "+" : ""}${baseRiposo} pt`;
+        el("logBreakdown").textContent = `Riposo ${baseRiposo >= 0 ? "+" : ""}${baseRiposo} · Escluso dalla media giornaliera`;
         return {
-          baseMode, baseStart: 5, shift: "-", task: null,
+          baseMode, baseStart: baseRiposo, shift: "-", task: null,
           finishActive: false, finishPts: 0, ttPts: 0, selectedFixedOpts: [], fixedOptsSum: 0,
-          bloodDonation: false, bloodDelta: 0, manualMods: [], manualSum: 0, total: 5
+          selectedGlobalMods: [], globalModsSum: 0,
+          bloodDonation: false, bloodDelta: 0, manualMods: [], manualSum: 0, total: baseRiposo
         };
       }
 
       el("riposoSection").style.display = "none";
       el("manualModsSection").style.display = "block";
+      renderGlobalModsButtons();
+
+      const globalMods = getGlobalModifiers();
+      const selectedGlobalMods = globalMods.filter(m => selectedGlobalModIds.has(m.id));
+      const globalModsSum = selectedGlobalMods.reduce((acc, m) => acc + Number(m.pts || 0), 0);
+      const globalTxt = selectedGlobalMods.map(m => `${m.label} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ");
 
       const manualMods = getManualModsList();
       const manualSum = manualMods.reduce((acc, m) => acc + m.pts, 0);
@@ -708,15 +820,17 @@
         el("ferieSection").style.display = "block";
         const bloodDonation = el("logBloodDonation").checked;
         const bloodDelta = bloodDonation ? bloodPts : 0;
-        const total = 4 + bloodDelta + manualSum;
+        const total = baseFerie + bloodDelta + globalModsSum + manualSum;
         el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
         el("logBreakdown").textContent =
-          `Ferie +4` +
+          `Ferie ${baseFerie >= 0 ? "+" : ""}${baseFerie}` +
           (bloodDonation ? ` · Donazione sangue ${bloodDelta >= 0 ? "+" : ""}${bloodDelta}` : "") +
+          (selectedGlobalMods.length ? ` · ${globalTxt}` : "") +
           (manualMods.length ? ` · ${manualTxt}` : "");
         return {
-          baseMode, baseStart: 4, shift: "-", task: null,
+          baseMode, baseStart: baseFerie, shift: "-", task: null,
           finishActive: false, finishPts: 0, ttPts: 0, selectedFixedOpts: [], fixedOptsSum: 0,
+          selectedGlobalMods, globalModsSum,
           bloodDonation, bloodDelta, manualMods, manualSum, total
         };
       }
@@ -757,20 +871,22 @@
       const finishPts = finishActive ? finishDelta : 0;
       const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
 
-      const total = 6 + taskBase + finishPts + ttPts + fixedOptsSum + manualSum;
+      const total = baseTurno + taskBase + finishPts + ttPts + fixedOptsSum + globalModsSum + manualSum;
       const fixedTxt = selectedFixedOpts.map(o => `${o.label} ${o.pts >= 0 ? "+" : ""}${o.pts}`).join(", ");
       el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
       el("logBreakdown").textContent =
-        `Turno +6` +
+        `Turno ${baseTurno >= 0 ? "+" : ""}${baseTurno}` +
         (task ? ` · ${task.name} (${shift}) ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
         (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
-        (ttPts ? ` · Cambio TT ${ttPts}` : "") +
+        (ttPts ? ` · Cambio TT ${ttPts >= 0 ? "+" : ""}${ttPts}` : "") +
         (selectedFixedOpts.length ? ` · ${fixedTxt}` : "") +
+        (selectedGlobalMods.length ? ` · ${globalTxt}` : "") +
         (manualMods.length ? ` · ${manualTxt}` : "");
 
       return {
-        baseMode, baseStart: 6, shift, task,
+        baseMode, baseStart: baseTurno, shift, task,
         finishActive, finishPts, ttPts, selectedFixedOpts, fixedOptsSum,
+        selectedGlobalMods, globalModsSum,
         bloodDonation: false, bloodDelta: 0, manualMods, manualSum, total
       };
     }
@@ -840,11 +956,18 @@
 
     function render() {
       renderAuth();
+      el("baseTurnoInput").value = Number(state.baseTurnoPts ?? 6);
+      el("baseFerieInput").value = Number(state.baseFeriePts ?? 4);
+      el("baseRiposoInput").value = Number(state.baseRiposoPts ?? 5);
       el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
+      el("ttSwapGInput").value = Number(state.ttSwapG ?? 2);
+      el("ttSwapSInput").value = Number(state.ttSwapS ?? 0);
+      el("ttSwapNInput").value = Number(state.ttSwapN ?? 3);
 
       const players = state.players || [];
       const logs = state.logs || [];
       const tasks = state.tasks || [];
+      const globalMods = getGlobalModifiers();
       const myPlayer = getMyPlayer();
 
       el("myPlayerBox").innerHTML = !currentUser
@@ -915,17 +1038,19 @@
             const fixedList = Array.isArray(l.fixedOpts) && l.fixedOpts.length
               ? l.fixedOpts.map(o => `${o.label} ${o.pts >= 0 ? "+" : ""}${o.pts}`).join(", ")
               : (l.customOptLabel && l.customOptPts ? `${l.customOptLabel} ${l.customOptPts >= 0 ? "+" : ""}${l.customOptPts}` : "");
+            const globalList = Array.isArray(l.globalMods) && l.globalMods.length
+              ? l.globalMods.map(m => `${m.label} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ")
+              : "";
             const detail = l.baseMode === "turno"
               ? ` (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""}${fixedList ? ` · ${fixedList}` : ""})`
               : (l.bloodDonation ? " (+ donazione sangue)" : "");
-            const modsTxt = l.manualMods?.length
-              ? " · " + l.manualMods.map(m => `${m.label || "Manuale"} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ")
-              : "";
+            const extraMods = [globalList, l.manualMods?.length ? l.manualMods.map(m => `${m.label || "Manuale"} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ") : ""]
+              .filter(Boolean).join(" · ");
             return `
               <div class="list-item">
                 <div>
                   <strong>${l.playerName}</strong> · ${tag}${detail}
-                  <div class="muted">${l.date || ""}${modsTxt}</div>
+                  <div class="muted">${l.date || ""}${extraMods ? " · " + extraMods : ""}</div>
                 </div>
                 <div class="actions-inline">
                   <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
@@ -941,7 +1066,7 @@
       el("rulesTasks").innerHTML = tasks.length
         ? tasks.map(t => {
             const finTxt = (t.hasFinish ?? (Number(t.finishDelta || 0) !== 0)) ? `Fin ${t.finishDelta >= 0 ? "+" : ""}${t.finishDelta}` : "No fin";
-            const ttTxt = t.ttSwap ? " · TT G-2/N-3" : "";
+            const ttTxt = t.ttSwap ? ` · TT G${Number(state.ttSwapG ?? 2) >= 0 ? "+" : ""}${Number(state.ttSwapG ?? 2)}/N${Number(state.ttSwapN ?? 3) >= 0 ? "+" : ""}${Number(state.ttSwapN ?? 3)}` : "";
             const fixedOpts = getTaskFixedOptions(t);
             const optTxt = fixedOpts.length
               ? " · Fissi: " + fixedOpts.map(o => `${o.label} (${o.pts >= 0 ? "+" : ""}${o.pts})`).join(", ")
@@ -950,13 +1075,29 @@
           }).join("")
         : `<div class="muted">Listone vuoto.</div>`;
 
+      const bT = Number(state.baseTurnoPts ?? 6);
+      const bR = Number(state.baseRiposoPts ?? 5);
+      const bF = Number(state.baseFeriePts ?? 4);
       const bloodPts = Number(state.bloodDonationPts ?? 2);
       el("rulesMods").innerHTML = `
-        <div class="list-item"><div>Turno (base)</div><div class="pts">+6</div></div>
-        <div class="list-item"><div>Riposo (base, escluso media)</div><div class="pts">+5</div></div>
-        <div class="list-item"><div>Ferie (base)</div><div class="pts">+4</div></div>
-        <div class="list-item"><div>Donazione sangue (in Ferie)</div><div class="pts">${bloodPts >= 0 ? "+" : ""}${bloodPts}</div></div>
+        <div class="list-item"><div>Turno (base)</div><div class="pts ${bT < 0 ? "neg" : ""}">${bT >= 0 ? "+" : ""}${bT}</div></div>
+        <div class="list-item"><div>Riposo (base, escluso media)</div><div class="pts ${bR < 0 ? "neg" : ""}">${bR >= 0 ? "+" : ""}${bR}</div></div>
+        <div class="list-item"><div>Ferie (base)</div><div class="pts ${bF < 0 ? "neg" : ""}">${bF >= 0 ? "+" : ""}${bF}</div></div>
+        <div class="list-item"><div>Donazione sangue (in Ferie)</div><div class="pts ${bloodPts < 0 ? "neg" : ""}">${bloodPts >= 0 ? "+" : ""}${bloodPts}</div></div>
+        ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
       `;
+
+      el("adminGlobalMods").innerHTML = globalMods.length
+        ? globalMods.map(m => `
+            <div class="list-item">
+              <span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span>
+              <div class="actions-inline">
+                <button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button>
+                <button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
 
       el("adminPlayers").innerHTML = players.map(p => `
         <div class="list-item">
@@ -988,6 +1129,25 @@
           const target = state.logs.find(x => x.id === btn.dataset.delLog);
           if (!target || !canDeleteLog(target)) return alert("Puoi cancellare solo le tue voci.");
           state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
+          await saveState();
+        };
+      });
+      document.querySelectorAll("[data-edit-gmod]").forEach(btn => {
+        btn.onclick = () => {
+          const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod);
+          if (!m) return;
+          editingGlobalModId = m.id;
+          el("globalModLabel").value = m.label;
+          el("globalModPts").value = Number(m.pts || 0);
+          el("btnAddGlobalMod").textContent = "Aggiorna";
+          el("btnCancelEditGlobalMod").style.display = "block";
+        };
+      });
+      document.querySelectorAll("[data-del-gmod]").forEach(btn => {
+        btn.onclick = async () => {
+          state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
+          selectedGlobalModIds.delete(btn.dataset.delGmod);
+          if (editingGlobalModId === btn.dataset.delGmod) resetGlobalModForm();
           await saveState();
         };
       });
@@ -1107,6 +1267,7 @@
         finish: info.finishActive,
         ttSwap: Boolean(info.ttPts),
         fixedOpts: info.selectedFixedOpts,
+        globalMods: info.selectedGlobalMods,
         bloodDonation: info.bloodDonation,
         manualMods: info.manualMods,
         points: info.total,
@@ -1118,8 +1279,10 @@
       el("logTtSwap").checked = false;
       el("logBloodDonation").checked = false;
       selectedFixedOptIndices.clear();
+      selectedGlobalModIds.clear();
       const currentTask = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
       renderFixedOptsButtons(currentTask);
+      renderGlobalModsButtons();
       manualRows = [{ label: "", pts: 0 }];
       renderManualRows();
       await saveState();
@@ -1145,6 +1308,33 @@
       el("adminLockCard").style.display = "block";
       el("adminPanel").style.display = "none";
       render();
+    };
+
+    el("btnSaveBasePts").onclick = async () => {
+      state.baseTurnoPts = Number(el("baseTurnoInput").value || 0);
+      state.baseFeriePts = Number(el("baseFerieInput").value || 0);
+      state.baseRiposoPts = Number(el("baseRiposoInput").value || 0);
+      state.bloodDonationPts = Number(el("bloodPtsInput").value || 0);
+      state.ttSwapG = Number(el("ttSwapGInput").value || 0);
+      state.ttSwapS = Number(el("ttSwapSInput").value || 0);
+      state.ttSwapN = Number(el("ttSwapNInput").value || 0);
+      await saveState();
+      alert("Punteggi base e Cambio TT aggiornati!");
+    };
+
+    el("btnAddGlobalMod").onclick = async () => {
+      const label = el("globalModLabel").value.trim();
+      const pts = Number(el("globalModPts").value || 0);
+      if (!label || pts === 0) return alert("Inserisci nome e un valore punti diverso da 0.");
+      if (!Array.isArray(state.modifiers)) state.modifiers = [];
+      if (editingGlobalModId) {
+        const idx = state.modifiers.findIndex(x => x.id === editingGlobalModId);
+        if (idx !== -1) state.modifiers[idx] = { ...state.modifiers[idx], label, pts };
+      } else {
+        state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
+      }
+      resetGlobalModForm();
+      await saveState();
     };
 
     el("btnAddPlayer").onclick = async () => {
@@ -1188,12 +1378,32 @@
       await saveState();
     };
 
+    el("btnInvertSigns").onclick = async () => {
+      if (!confirm("Vuoi invertire il segno (+ / -) di tutte le mansioni attuali (G, S, N, A finire e bonus/malus fissi)?")) return;
+      state.tasks = (state.tasks || []).map(t => {
+        const flip = (n) => (Number(n || 0) === 0 ? 0 : -Number(n));
+        const customOptions = getTaskFixedOptions(t).map(o => ({ label: o.label, pts: flip(o.pts) }));
+        return {
+          ...t,
+          G: flip(t.G),
+          S: flip(t.S),
+          N: flip(t.N),
+          finishDelta: flip(t.finishDelta),
+          customOptions,
+          customOptLabel: "",
+          customOptPts: 0
+        };
+      });
+      await saveState();
+      alert("Segni di tutto il listone invertiti!");
+    };
+
     el("btnSeedTasks").onclick = async () => {
-      if (!confirm("Ripristinare il listone base Avviamento?")) return;
+      if (!confirm("Ripristinare il listone base con i segni invertiti (lavori tosti = malus)?")) return;
       state.tasks = structuredClone(BASE_TASKS);
       resetTaskForm();
       await saveState();
-      alert("Listone base ripristinato!");
+      alert("Listone base invertito ripristinato!");
     };
 
     el("btnClearTasks").onclick = async () => {
@@ -1201,12 +1411,6 @@
       state.tasks = [];
       resetTaskForm();
       await saveState();
-    };
-
-    el("btnSaveBloodPts").onclick = async () => {
-      state.bloodDonationPts = Number(el("bloodPtsInput").value || 0);
-      await saveState();
-      alert("Punti donazione sangue aggiornati.");
     };
 
     el("btnChangePin").onclick = async () => {
