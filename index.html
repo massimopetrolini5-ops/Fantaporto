@@ -42,8 +42,21 @@
     .logo {
       width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
       background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35);
-      display: grid; place-items: center; font-size: 22px;
+      display: grid; place-items: center; font-size: 22px; overflow: hidden;
     }
+    .sticker-box {
+      width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--line); background: var(--panel-2);
+      display: none; align-items: center; justify-content: center;
+    }
+    .sticker-box.show { display: flex; }
+    .sticker-box img, .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 999px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--line); background: var(--panel);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; color: var(--accent);
+    }
+    .player-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .title { font-weight: 800; letter-spacing: 0.5px; font-size: 18px; }
     .status { font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
@@ -94,9 +107,7 @@
       font-size: 14px;
     }
     .check input { width: auto; }
-    .fixed-opts-grid {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
-    }
+    .fixed-opts-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .fixed-opt-btn {
       width: auto; margin: 0; padding: 9px 12px; border-radius: 999px;
       background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
@@ -147,7 +158,7 @@
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
     .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 12px; }
-    .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
     .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .auth-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
@@ -160,16 +171,30 @@
       background: var(--panel-2); border: 1px solid var(--line);
       font-size: 14px; font-weight: 700;
     }
-    .month-block {
-      border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px;
-    }
+    .month-block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
     .month-block:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .cal-day {
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px;
+      padding: 6px 4px; min-height: 54px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; cursor: pointer; margin: 0; color: var(--text);
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-day.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
+    .cal-day.has-log { border-color: rgba(34, 197, 94, 0.55); }
+    .cal-day.missing { border-color: rgba(245, 158, 11, 0.45); }
+    .cal-num { font-size: 12px; font-weight: 800; }
+    .cal-tag { font-size: 10px; line-height: 1.1; text-align: center; color: var(--muted); }
+    .cal-day.has-log .cal-tag { color: #86efac; font-weight: 700; }
+    .cal-day.missing .cal-tag { color: #fcd34d; }
   </style>
 </head>
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" data-tab="log">Registra</button>
+    <button type="button" class="active-check" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="months">Mesi</button>
@@ -188,7 +213,10 @@
           </div>
         </div>
       </div>
-      <span id="adminBadge" class="pill">Ospite</span>
+      <div class="actions-inline">
+        <div id="headerStickerBox" class="sticker-box"><img id="headerStickerImg" alt="" /></div>
+        <span id="adminBadge" class="pill">Ospite</span>
+      </div>
     </div>
 
     <div class="auth-bar">
@@ -209,17 +237,23 @@
 
     <section id="tab-rank" class="tab active">
       <div class="card">
-        <h2>Il tuo Giocatore</h2>
+        <h2>Il tuo Giocatore e Foto Profilo</h2>
         <div id="myPlayerBox" class="muted">Accedi con Google per creare o collegare il tuo giocatore.</div>
         <div id="createPlayerRow" class="row2" style="margin-top:10px;">
           <input id="selfPlayerName" type="text" placeholder="Il tuo nome giocatore" />
           <button id="btnCreateMyPlayer" type="button" style="margin:0;">Crea il mio giocatore</button>
+        </div>
+        <div id="myAvatarControls" class="actions-inline" style="display:none; margin-top:10px;">
+          <input id="myAvatarFile" type="file" accept="image/*" style="display:none;" />
+          <button id="btnPickMyAvatar" type="button" class="secondary mini-btn">Carica / Cambia foto</button>
+          <button id="btnRemoveMyAvatar" type="button" class="danger mini-btn">Rimuovi foto</button>
         </div>
       </div>
       <div class="card">
         <h2>Classifica Generale e Media Giornaliera</h2>
         <div id="rankList" class="muted">In attesa dei dati...</div>
       </div>
+      <div id="calendarHostRank"></div>
     </section>
 
     <section id="tab-log" class="tab">
@@ -231,6 +265,9 @@
           <label for="logPlayer">Giocatore (Admin)</label>
           <select id="logPlayer"></select>
         </div>
+
+        <label for="logDayKey">Data giornata (blocco modifica utente dopo 48h)</label>
+        <input id="logDayKey" type="date" />
 
         <label>Seleziona giornata / voce base</label>
         <div id="modeGrid" class="mode-grid"></div>
@@ -291,7 +328,21 @@
         <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
         <button id="btnSaveLog" type="button">Salva</button>
       </div>
+      <div id="calendarHostLog"></div>
     </section>
+
+    <div id="calendarCardTemplate" style="display:none;">
+      <div class="card cal-card">
+        <div class="cal-head">
+          <button type="button" class="secondary mini-btn cal-prev">◀</button>
+          <strong class="cal-title">Mese</strong>
+          <button type="button" class="secondary mini-btn cal-next">▶</button>
+        </div>
+        <div class="muted cal-summary" style="margin-bottom:8px;"></div>
+        <div class="cal-grid cal-body"></div>
+        <div class="cal-detail" style="margin-top:10px;"></div>
+      </div>
+    </div>
 
     <section id="tab-history" class="tab">
       <div class="card">
@@ -329,6 +380,16 @@
       </div>
 
       <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h2>Immagine / Sticker Header (Solo Admin)</h2>
+          <p class="muted">Immagine pulita accanto al titolo FANTAPORTO, visibile a tutti.</p>
+          <input id="headerStickerFile" type="file" accept="image/*" style="display:none;" />
+          <div class="actions-inline">
+            <button id="btnPickSticker" type="button" class="secondary mini-btn">Carica / Cambia immagine</button>
+            <button id="btnRemoveSticker" type="button" class="danger mini-btn">Rimuovi immagine</button>
+          </div>
+        </div>
+
         <div class="card">
           <h2>Punteggi Base Giornata (Modificabili / Aggiungibili / Eliminabili)</h2>
           <div class="row2">
@@ -455,6 +516,7 @@
 
     const DEFAULT_STATE = {
       adminPin: "123456",
+      headerStickerUrl: "",
       baseItems: DEFAULT_BASE_ITEMS,
       bloodDonationPts: 2,
       ttSwapG: 2,
@@ -466,7 +528,21 @@
       modifiers: []
     };
 
+    const LOCK_HOURS = 48;
     const el = (id) => document.getElementById(id);
+
+    // Clona la card calendario in Classifica e Registra
+    const calTpl = el("calendarCardTemplate").firstElementChild;
+    const calRank = calTpl.cloneNode(true);
+    const calLog = calTpl.cloneNode(true);
+    el("calendarHostRank").appendChild(calRank);
+    el("calendarHostLog").appendChild(calLog);
+    el("calendarCardTemplate").remove();
+
+    function todayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
 
     function showError(msg) {
       el("statusDot").className = "dot err";
@@ -510,6 +586,34 @@
     let editingBaseItemId = null;
     let lastRenderedTaskId = null;
 
+    const nowInit = new Date();
+    let calYear = nowInit.getFullYear();
+    let calMonth = nowInit.getMonth();
+    let selectedCalDayKey = todayKey();
+    el("logDayKey").value = selectedCalDayKey;
+
+    function fileToCompressedDataUrl(file, maxSize = 360, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     function getBaseItems() {
       if (Array.isArray(state.baseItems) && state.baseItems.length) {
         return state.baseItems.map(b => ({
@@ -520,16 +624,12 @@
           excludeAvg: Boolean(b.excludeAvg)
         }));
       }
-      return [
-        { id: "b_turno", label: "Turno", pts: Number(state.baseTurnoPts ?? 6), kind: "turno", excludeAvg: false },
-        { id: "b_ferie", label: "Ferie", pts: Number(state.baseFeriePts ?? 4), kind: "ferie", excludeAvg: false },
-        { id: "b_riposo", label: "Riposo", pts: Number(state.baseRiposoPts ?? 5), kind: "riposo", excludeAvg: true }
-      ];
+      return DEFAULT_BASE_ITEMS;
     }
 
     function getActiveBaseItem() {
       const items = getBaseItems();
-      return items.find(b => b.id === selectedBaseId) || items[0] || { id: "b_turno", label: "Turno", pts: 6, kind: "turno", excludeAvg: false };
+      return items.find(b => b.id === selectedBaseId) || items[0] || DEFAULT_BASE_ITEMS[0];
     }
 
     function resetBaseItemForm() {
@@ -541,7 +641,6 @@
       el("btnSaveBaseItem").textContent = "Aggiungi Voce Base";
       el("btnCancelEditBaseItem").style.display = "none";
     }
-
     el("btnCancelEditBaseItem").onclick = resetBaseItemForm;
 
     function getTaskFixedOptions(task) {
@@ -570,7 +669,6 @@
       el("btnAddGlobalMod").textContent = "Salva";
       el("btnCancelEditGlobalMod").style.display = "none";
     }
-
     el("btnCancelEditGlobalMod").onclick = resetGlobalModForm;
 
     function renderTaskFixedOptRows() {
@@ -586,44 +684,22 @@
           <button type="button" class="danger mini-btn fo-del" data-idx="${idx}">✕</button>
         </div>
       `).join("");
-
-      wrap.querySelectorAll(".fo-label").forEach(inp => {
-        inp.addEventListener("input", () => {
-          editingFixedOpts[Number(inp.dataset.idx)].label = inp.value;
-        });
-      });
-      wrap.querySelectorAll(".fo-pts").forEach(inp => {
-        inp.addEventListener("input", () => {
-          editingFixedOpts[Number(inp.dataset.idx)].pts = Number(inp.value || 0);
-        });
-      });
-      wrap.querySelectorAll(".fo-del").forEach(btn => {
-        btn.onclick = () => {
-          editingFixedOpts.splice(Number(btn.dataset.idx), 1);
-          renderTaskFixedOptRows();
-        };
-      });
+      wrap.querySelectorAll(".fo-label").forEach(inp => inp.addEventListener("input", () => { editingFixedOpts[Number(inp.dataset.idx)].label = inp.value; }));
+      wrap.querySelectorAll(".fo-pts").forEach(inp => inp.addEventListener("input", () => { editingFixedOpts[Number(inp.dataset.idx)].pts = Number(inp.value || 0); }));
+      wrap.querySelectorAll(".fo-del").forEach(btn => btn.onclick = () => { editingFixedOpts.splice(Number(btn.dataset.idx), 1); renderTaskFixedOptRows(); });
     }
-
-    el("btnAddFixedOptRow").onclick = () => {
-      editingFixedOpts.push({ label: "", pts: 0 });
-      renderTaskFixedOptRows();
-    };
+    el("btnAddFixedOptRow").onclick = () => { editingFixedOpts.push({ label: "", pts: 0 }); renderTaskFixedOptRows(); };
 
     function resetTaskForm() {
       editingTaskId = null;
       editingFixedOpts = [];
       el("taskFormTitle").textContent = "Nuova / Modifica Mansione";
       el("taskName").value = "";
-      el("taskG").value = 0;
-      el("taskS").value = 0;
-      el("taskN").value = 0;
-      el("taskFinish").value = 0;
+      el("taskG").value = 0; el("taskS").value = 0; el("taskN").value = 0; el("taskFinish").value = 0;
       el("btnAddTask").textContent = "Salva Mansione";
       el("btnCancelEditTask").style.display = "none";
       renderTaskFixedOptRows();
     }
-
     el("btnCancelEditTask").onclick = resetTaskForm;
 
     function renderManualRows() {
@@ -635,38 +711,16 @@
           <button type="button" class="danger mini-btn mm-del" data-idx="${idx}" ${manualRows.length === 1 ? "disabled" : ""}>✕</button>
         </div>
       `).join("");
-
-      wrap.querySelectorAll(".mm-label").forEach(inp => {
-        inp.addEventListener("input", () => {
-          manualRows[Number(inp.dataset.idx)].label = inp.value;
-        });
-      });
-      wrap.querySelectorAll(".mm-pts").forEach(inp => {
-        inp.addEventListener("input", () => {
-          manualRows[Number(inp.dataset.idx)].pts = Number(inp.value || 0);
-          calcPreview();
-        });
-      });
-      wrap.querySelectorAll(".mm-del").forEach(btn => {
-        btn.onclick = () => {
-          const i = Number(btn.dataset.idx);
-          if (manualRows.length > 1) {
-            manualRows.splice(i, 1);
-            renderManualRows();
-            calcPreview();
-          }
-        };
+      wrap.querySelectorAll(".mm-label").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].label = inp.value; }));
+      wrap.querySelectorAll(".mm-pts").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].pts = Number(inp.value || 0); calcPreview(); }));
+      wrap.querySelectorAll(".mm-del").forEach(btn => btn.onclick = () => {
+        const i = Number(btn.dataset.idx);
+        if (manualRows.length > 1) { manualRows.splice(i, 1); renderManualRows(); calcPreview(); }
       });
     }
+    el("btnAddManualRow").onclick = () => { manualRows.push({ label: "", pts: 0 }); renderManualRows(); };
 
-    el("btnAddManualRow").onclick = () => {
-      manualRows.push({ label: "", pts: 0 });
-      renderManualRows();
-    };
-
-    async function saveState() {
-      await setDoc(stateRef, state);
-    }
+    async function saveState() { await setDoc(stateRef, state); }
 
     function getMyPlayer() {
       if (!currentUser) return null;
@@ -676,10 +730,17 @@
       ) || null;
     }
 
-    function canDeleteLog(logItem) {
+    function isWithin48Hours(logItem) {
+      const created = Number(logItem.createdAtMs || 0);
+      if (!created) return false;
+      return (Date.now() - created) <= LOCK_HOURS * 3600 * 1000;
+    }
+
+    function canModifyLog(logItem) {
       if (isAdmin) return true;
       if (!currentUser) return false;
-      return Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
+      const isOwner = Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
+      return isOwner && isWithin48Hours(logItem);
     }
 
     function getTtSwapDelta(shift) {
@@ -690,11 +751,11 @@
     }
 
     function extractDayKey(logItem) {
-      if (logItem.dayKey) return logItem.dayKey;
+      if (logItem.dayKey && /^\d{4}-\d{2}-\d{2}$/.test(logItem.dayKey)) return logItem.dayKey;
       const raw = String(logItem.date || "");
       const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-      return logItem.id || "unknown";
+      return "unknown";
     }
 
     function extractMonthKey(logItem) {
@@ -706,8 +767,7 @@
     function formatMonthLabel(monthKey) {
       if (monthKey === "senza-data") return "Senza data";
       const [y, m] = monthKey.split("-");
-      const d = new Date(Number(y), Number(m) - 1, 1);
-      return d.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
 
     function isLogExcludedFromAvg(logItem) {
@@ -718,8 +778,7 @@
     function computeDailyAverage(playerId, logs) {
       const byDay = new Map();
       logs.forEach(l => {
-        if (l.playerId !== playerId) return;
-        if (isLogExcludedFromAvg(l)) return;
+        if (l.playerId !== playerId || isLogExcludedFromAvg(l)) return;
         const key = extractDayKey(l);
         byDay.set(key, (byDay.get(key) || 0) + Number(l.points || 0));
       });
@@ -737,21 +796,14 @@
 
     function renderModeGrid() {
       const items = getBaseItems();
-      if (!items.some(b => b.id === selectedBaseId)) {
-        selectedBaseId = items[0]?.id || "b_turno";
-      }
+      if (!items.some(b => b.id === selectedBaseId)) selectedBaseId = items[0]?.id || "b_turno";
       el("modeGrid").innerHTML = items.map(b => `
         <button type="button" class="mode-btn ${b.id === selectedBaseId ? "active" : ""}" data-base-id="${b.id}">
           ${b.label} (${b.pts >= 0 ? "+" : ""}${b.pts})
         </button>
       `).join("");
-
       el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
-        btn.onclick = () => {
-          selectedBaseId = btn.dataset.baseId;
-          renderModeGrid();
-          calcPreview();
-        };
+        btn.onclick = () => { selectedBaseId = btn.dataset.baseId; renderModeGrid(); calcPreview(); };
       });
     }
 
@@ -759,32 +811,16 @@
       const opts = getTaskFixedOptions(task);
       const wrap = el("fixedOptsWrap");
       const box = el("fixedOptsButtons");
-      if (!opts.length) {
-        wrap.style.display = "none";
-        box.innerHTML = "";
-        selectedFixedOptIndices.clear();
-        return;
-      }
+      if (!opts.length) { wrap.style.display = "none"; box.innerHTML = ""; selectedFixedOptIndices.clear(); return; }
       wrap.style.display = "block";
       box.innerHTML = opts.map((opt, idx) => {
         const active = selectedFixedOptIndices.has(idx);
-        const negClass = opt.pts < 0 ? "neg" : "";
-        const sign = opt.pts >= 0 ? "+" : "";
-        return `
-          <button type="button" class="fixed-opt-btn ${negClass} ${active ? "active" : ""}" data-opt-idx="${idx}">
-            ${opt.label} (${sign}${opt.pts})
-          </button>
-        `;
+        return `<button type="button" class="fixed-opt-btn ${opt.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-opt-idx="${idx}">${opt.label} (${opt.pts >= 0 ? "+" : ""}${opt.pts})</button>`;
       }).join("");
-
-      box.querySelectorAll("[data-opt-idx]").forEach(btn => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.optIdx);
-          if (selectedFixedOptIndices.has(idx)) selectedFixedOptIndices.delete(idx);
-          else selectedFixedOptIndices.add(idx);
-          renderFixedOptsButtons(task);
-          calcPreview();
-        };
+      box.querySelectorAll("[data-opt-idx]").forEach(btn => btn.onclick = () => {
+        const idx = Number(btn.dataset.optIdx);
+        if (selectedFixedOptIndices.has(idx)) selectedFixedOptIndices.delete(idx); else selectedFixedOptIndices.add(idx);
+        renderFixedOptsButtons(task); calcPreview();
       });
     }
 
@@ -793,31 +829,16 @@
       const mods = getGlobalModifiers();
       const wrap = el("globalModsWrap");
       const box = el("globalModsButtons");
-      if (!mods.length || baseItem.kind === "riposo") {
-        wrap.style.display = "none";
-        box.innerHTML = "";
-        return;
-      }
+      if (!mods.length || baseItem.kind === "riposo") { wrap.style.display = "none"; box.innerHTML = ""; return; }
       wrap.style.display = "block";
       box.innerHTML = mods.map(m => {
         const active = selectedGlobalModIds.has(m.id);
-        const negClass = m.pts < 0 ? "neg" : "";
-        const sign = m.pts >= 0 ? "+" : "";
-        return `
-          <button type="button" class="fixed-opt-btn ${negClass} ${active ? "active" : ""}" data-gmod-id="${m.id}">
-            ${m.label} (${sign}${m.pts})
-          </button>
-        `;
+        return `<button type="button" class="fixed-opt-btn ${m.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-gmod-id="${m.id}">${m.label} (${m.pts >= 0 ? "+" : ""}${m.pts})</button>`;
       }).join("");
-
-      box.querySelectorAll("[data-gmod-id]").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.gmodId;
-          if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id);
-          else selectedGlobalModIds.add(id);
-          renderGlobalModsButtons();
-          calcPreview();
-        };
+      box.querySelectorAll("[data-gmod-id]").forEach(btn => btn.onclick = () => {
+        const id = btn.dataset.gmodId;
+        if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id);
+        renderGlobalModsButtons(); calcPreview();
       });
     }
 
@@ -828,68 +849,42 @@
       el("bloodDonationLabel").textContent = `Donazione sangue (${bloodPts >= 0 ? "+" : ""}${bloodPts})`;
 
       if (baseItem.kind === "riposo") {
-        el("turnoSection").style.display = "none";
-        el("ferieSection").style.display = "none";
-        el("riposoSection").style.display = "block";
-        el("globalModsWrap").style.display = "none";
-        el("manualModsSection").style.display = "none";
+        el("turnoSection").style.display = "none"; el("ferieSection").style.display = "none";
+        el("riposoSection").style.display = "block"; el("globalModsWrap").style.display = "none"; el("manualModsSection").style.display = "none";
         el("riposoInfoText").textContent = `${baseItem.label}: ${basePts >= 0 ? "+" : ""}${basePts} pt${baseItem.excludeAvg ? " · Escluso dalla media giornaliera" : ""}.`;
         el("logPreview").textContent = `Totale: ${basePts >= 0 ? "+" : ""}${basePts} pt`;
         el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}`;
-        return {
-          baseItem, baseMode: baseItem.kind, baseStart: basePts, shift: "-", task: null,
-          finishActive: false, finishPts: 0, ttPts: 0, selectedFixedOpts: [], fixedOptsSum: 0,
-          selectedGlobalMods: [], globalModsSum: 0,
-          bloodDonation: false, bloodDelta: 0, manualMods: [], manualSum: 0, total: basePts
-        };
+        return { baseItem, baseMode: baseItem.kind, shift: "-", task: null, finishActive: false, ttPts: 0, selectedFixedOpts: [], selectedGlobalMods: [], bloodDonation: false, manualMods: [], total: basePts };
       }
 
-      el("riposoSection").style.display = "none";
-      el("manualModsSection").style.display = "block";
+      el("riposoSection").style.display = "none"; el("manualModsSection").style.display = "block";
       renderGlobalModsButtons();
-
       const globalMods = getGlobalModifiers();
       const selectedGlobalMods = globalMods.filter(m => selectedGlobalModIds.has(m.id));
       const globalModsSum = selectedGlobalMods.reduce((acc, m) => acc + Number(m.pts || 0), 0);
       const globalTxt = selectedGlobalMods.map(m => `${m.label} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ");
-
       const manualMods = getManualModsList();
       const manualSum = manualMods.reduce((acc, m) => acc + m.pts, 0);
       const manualTxt = manualMods.map(m => `${m.label || "Manuale"} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ");
 
       if (baseItem.kind === "ferie") {
-        el("turnoSection").style.display = "none";
-        el("ferieSection").style.display = "block";
+        el("turnoSection").style.display = "none"; el("ferieSection").style.display = "block";
         const bloodDonation = el("logBloodDonation").checked;
         const bloodDelta = bloodDonation ? bloodPts : 0;
         const total = basePts + bloodDelta + globalModsSum + manualSum;
         el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
-        el("logBreakdown").textContent =
-          `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
+        el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
           (bloodDonation ? ` · Donazione sangue ${bloodDelta >= 0 ? "+" : ""}${bloodDelta}` : "") +
-          (selectedGlobalMods.length ? ` · ${globalTxt}` : "") +
-          (manualMods.length ? ` · ${manualTxt}` : "");
-        return {
-          baseItem, baseMode: baseItem.kind, baseStart: basePts, shift: "-", task: null,
-          finishActive: false, finishPts: 0, ttPts: 0, selectedFixedOpts: [], fixedOptsSum: 0,
-          selectedGlobalMods, globalModsSum,
-          bloodDonation, bloodDelta, manualMods, manualSum, total
-        };
+          (selectedGlobalMods.length ? ` · ${globalTxt}` : "") + (manualMods.length ? ` · ${manualTxt}` : "");
+        return { baseItem, baseMode: baseItem.kind, shift: "-", task: null, finishActive: false, ttPts: 0, selectedFixedOpts: [], selectedGlobalMods, bloodDonation, manualMods, total };
       }
 
-      el("turnoSection").style.display = "block";
-      el("ferieSection").style.display = "none";
-
+      el("turnoSection").style.display = "block"; el("ferieSection").style.display = "none";
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
-      const currentTaskId = task ? task.id : null;
-      if (currentTaskId !== lastRenderedTaskId) {
-        lastRenderedTaskId = currentTaskId;
-        selectedFixedOptIndices.clear();
-        renderFixedOptsButtons(task);
+      if ((task ? task.id : null) !== lastRenderedTaskId) {
+        lastRenderedTaskId = task ? task.id : null; selectedFixedOptIndices.clear(); renderFixedOptsButtons(task);
       }
-
       const shift = el("logShift").value || "G";
-
       const hasFinish = Boolean(task?.hasFinish ?? (Number(task?.finishDelta || 0) !== 0));
       el("finishWrap").style.display = hasFinish ? "flex" : "none";
       if (!hasFinish) el("logFinish").checked = false;
@@ -903,104 +898,132 @@
       el("ttSwapLabel").textContent = `Con cambio TT (${swapDelta >= 0 ? "+" : ""}${swapDelta} su ${shift})`;
 
       const allFixedOpts = getTaskFixedOptions(task);
-      const selectedFixedOpts = [...selectedFixedOptIndices]
-        .filter(i => allFixedOpts[i])
-        .map(i => allFixedOpts[i]);
+      const selectedFixedOpts = [...selectedFixedOptIndices].filter(i => allFixedOpts[i]).map(i => allFixedOpts[i]);
       const fixedOptsSum = selectedFixedOpts.reduce((acc, o) => acc + Number(o.pts || 0), 0);
-
       const taskBase = Number(task?.[shift] || 0);
       const finishActive = hasFinish && el("logFinish").checked;
       const finishPts = finishActive ? finishDelta : 0;
       const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
-
       const total = basePts + taskBase + finishPts + ttPts + fixedOptsSum + globalModsSum + manualSum;
       const fixedTxt = selectedFixedOpts.map(o => `${o.label} ${o.pts >= 0 ? "+" : ""}${o.pts}`).join(", ");
       el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
-      el("logBreakdown").textContent =
-        `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
+      el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
         (task ? ` · ${task.name} (${shift}) ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
         (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
         (ttPts ? ` · Cambio TT ${ttPts >= 0 ? "+" : ""}${ttPts}` : "") +
         (selectedFixedOpts.length ? ` · ${fixedTxt}` : "") +
-        (selectedGlobalMods.length ? ` · ${globalTxt}` : "") +
-        (manualMods.length ? ` · ${manualTxt}` : "");
-
-      return {
-        baseItem, baseMode: baseItem.kind, baseStart: basePts, shift, task,
-        finishActive, finishPts, ttPts, selectedFixedOpts, fixedOptsSum,
-        selectedGlobalMods, globalModsSum,
-        bloodDonation: false, bloodDelta: 0, manualMods, manualSum, total
-      };
+        (selectedGlobalMods.length ? ` · ${globalTxt}` : "") + (manualMods.length ? ` · ${manualTxt}` : "");
+      return { baseItem, baseMode: baseItem.kind, shift, task, finishActive, ttPts, selectedFixedOpts, selectedGlobalMods, bloodDonation: false, manualMods, total };
     }
 
-    function renderAuth() {
-      if (currentUser) {
-        el("authInfo").textContent = `Connesso come ${currentUser.displayName || currentUser.email}`;
-        el("btnGoogleLogin").style.display = "none";
-        el("btnGoogleLogout").style.display = "inline-block";
-      } else {
-        el("authInfo").textContent = "Non hai ancora effettuato l'accesso con Google.";
-        el("btnGoogleLogin").style.display = "inline-block";
-        el("btnGoogleLogout").style.display = "none";
+    function renderCalendarCard(cardEl, players, logs) {
+      const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      cardEl.querySelector(".cal-title").textContent = `Calendario · ${monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}`;
+
+      const targetPlayer = isAdmin ? (players.find(p => p.id === el("logPlayer").value) || getMyPlayer()) : getMyPlayer();
+      const firstDow = (new Date(calYear, calMonth, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const today = todayKey();
+
+      const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-`;
+      const playerMonthLogs = targetPlayer ? logs.filter(l => l.playerId === targetPlayer.id && extractDayKey(l).startsWith(monthPrefix)) : [];
+      const loggedDays = new Set(playerMonthLogs.map(extractDayKey));
+      const elapsedDays = Array.from({ length: daysInMonth }, (_, i) => {
+        const dk = `${monthPrefix}${String(i + 1).padStart(2, "0")}`;
+        return dk <= today ? dk : null;
+      }).filter(Boolean);
+      const missingCount = targetPlayer ? elapsedDays.filter(dk => !loggedDays.has(dk)).length : 0;
+
+      cardEl.querySelector(".cal-summary").textContent = targetPlayer
+        ? `Giocatore: ${targetPlayer.name} · Giorni caricati: ${loggedDays.size} · Buchi fino a oggi: ${missingCount} · Blocco utente: ${LOCK_HOURS}h`
+        : "Accedi o seleziona un giocatore per tracciare i buchi.";
+
+      const dows = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div class="cal-day empty"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${monthPrefix}${String(d).padStart(2, "0")}`;
+        const dayLogs = logs.filter(l => extractDayKey(l) === dk);
+        const mineHas = targetPlayer && dayLogs.some(l => l.playerId === targetPlayer.id);
+        const isMissing = targetPlayer && dk <= today && !mineHas;
+        const cls = [
+          "cal-day",
+          dk === selectedCalDayKey ? "selected" : "",
+          mineHas ? "has-log" : "",
+          isMissing ? "missing" : ""
+        ].filter(Boolean).join(" ");
+        const tag = mineHas ? `${dayLogs.filter(l => l.playerId === targetPlayer.id).reduce((s, x) => s + Number(x.points || 0), 0)}pt` : (isMissing ? "Manca" : (dayLogs.length ? `${dayLogs.length} reg` : "—"));
+        html += `<button type="button" class="${cls}" data-cal-day="${dk}"><span class="cal-num">${d}</span><span class="cal-tag">${tag}</span></button>`;
       }
+      cardEl.querySelector(".cal-body").innerHTML = html;
+
+      const dayLogs = logs.filter(l => extractDayKey(l) === selectedCalDayKey);
+      const lockMsg = isAdmin ? "Admin: modifica/inserimento sempre sbloccati" : `Utente: modifica consentita solo entro ${LOCK_HOURS}h dal caricamento`;
+      cardEl.querySelector(".cal-detail").innerHTML = `
+        <div class="list-item" style="margin-bottom:6px;">
+          <div><strong>Giorno ${selectedCalDayKey}</strong><div class="muted">${lockMsg}</div></div>
+          <button type="button" class="mini-btn cal-go-log">Inserisci qui</button>
+        </div>
+        ${dayLogs.length ? dayLogs.map(l => {
+          const canMod = canModifyLog(l);
+          const ageTxt = l.createdAtMs ? `${Math.floor((Date.now() - l.createdAtMs) / 3600000)}h fa` : "storico";
+          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.taskName || "Turno"} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
+        }).join("") : `<div class="muted">Nessuna registrazione in questa data.</div>`}
+      `;
+
+      cardEl.querySelector(".cal-prev").onclick = () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } render(); };
+      cardEl.querySelector(".cal-next").onclick = () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } render(); };
+      cardEl.querySelectorAll("[data-cal-day]").forEach(btn => btn.onclick = () => {
+        selectedCalDayKey = btn.dataset.calDay;
+        el("logDayKey").value = selectedCalDayKey;
+        render();
+      });
+      cardEl.querySelectorAll(".cal-go-log").forEach(btn => btn.onclick = () => {
+        el("logDayKey").value = selectedCalDayKey;
+        document.querySelector('[data-tab="log"]').click();
+      });
+      bindDeleteLogButtons(cardEl);
+    }
+
+    function bindDeleteLogButtons(root = document) {
+      root.querySelectorAll("[data-del-log]").forEach(btn => {
+        btn.onclick = async () => {
+          const target = state.logs.find(x => x.id === btn.dataset.delLog);
+          if (!target || !canModifyLog(target)) {
+            return alert(`Blocco ${LOCK_HOURS} ore attivo: solo l'Admin può rimuovere o modificare questa voce.`);
+          }
+          state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
+          await saveState();
+        };
+      });
     }
 
     function renderMonths(players, logs) {
-      if (!logs.length) {
-        el("monthsList").innerHTML = `<div class="muted">Nessun dato mensile disponibile.</div>`;
-        return;
-      }
+      if (!logs.length) { el("monthsList").innerHTML = `<div class="muted">Nessun dato mensile disponibile.</div>`; return; }
       const byMonth = new Map();
-      logs.forEach(l => {
-        const mk = extractMonthKey(l);
-        if (!byMonth.has(mk)) byMonth.set(mk, []);
-        byMonth.get(mk).push(l);
-      });
-      const monthKeys = [...byMonth.keys()].sort().reverse();
-
-      el("monthsList").innerHTML = monthKeys.map(mk => {
+      logs.forEach(l => { const mk = extractMonthKey(l); if (!byMonth.has(mk)) byMonth.set(mk, []); byMonth.get(mk).push(l); });
+      el("monthsList").innerHTML = [...byMonth.keys()].sort().reverse().map(mk => {
         const mLogs = byMonth.get(mk);
         const scores = Object.fromEntries(players.map(p => [p.id, 0]));
-        mLogs.forEach(l => {
-          if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0);
-          else scores[l.playerId] = (scores[l.playerId] || 0) + Number(l.points || 0);
-        });
-        const entries = Object.entries(scores)
-          .map(([pid, pts]) => {
-            const p = players.find(x => x.id === pid);
-            const name = p ? p.name : (mLogs.find(x => x.playerId === pid)?.playerName || "Giocatore");
-            const { avg, days } = computeDailyAverage(pid, mLogs);
-            return { pid, name, pts, avg, days };
-          })
-          .filter(x => x.days > 0 || x.pts !== 0)
-          .sort((a, b) => b.pts - a.pts);
-
+        mLogs.forEach(l => scores[l.playerId] = (scores[l.playerId] || 0) + Number(l.points || 0));
+        const entries = Object.entries(scores).map(([pid, pts]) => {
+          const p = players.find(x => x.id === pid);
+          const name = p ? p.name : (mLogs.find(x => x.playerId === pid)?.playerName || "Giocatore");
+          const { avg, days } = computeDailyAverage(pid, mLogs);
+          return { pid, name, avatarUrl: p?.avatarUrl || "", pts, avg, days };
+        }).filter(x => x.days > 0 || x.pts !== 0).sort((a, b) => b.pts - a.pts);
         const label = formatMonthLabel(mk);
-        return `
-          <div class="month-block">
-            <h3>${label.charAt(0).toUpperCase() + label.slice(1)}</h3>
-            ${entries.map((e, i) => {
-              const avgTxt = e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`;
-              return `
-                <div class="list-item">
-                  <div><strong>#${i + 1} ${e.name}</strong></div>
-                  <div class="rank-meta">
-                    <div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div>
-                    <div class="muted">${avgTxt}</div>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
+        return `<div class="month-block"><h3>${label.charAt(0).toUpperCase() + label.slice(1)}</h3>${entries.map((e, i) => `
+          <div class="list-item"><div class="player-row"><div class="avatar">${e.avatarUrl ? `<img src="${e.avatarUrl}" alt="" />` : e.name.slice(0, 2).toUpperCase()}</div><strong>#${i + 1} ${e.name}</strong></div><div class="rank-meta"><div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div><div class="muted">${e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`}</div></div></div>
+        `).join("")}</div>`;
       }).join("");
     }
 
     function flipAllHistorySigns() {
       const flip = (n) => (Number(n || 0) === 0 ? 0 : -Number(n));
       state.logs = (state.logs || []).map(l => ({
-        ...l,
-        points: flip(l.points),
+        ...l, points: flip(l.points),
         fixedOpts: Array.isArray(l.fixedOpts) ? l.fixedOpts.map(o => ({ ...o, pts: flip(o.pts) })) : [],
         globalMods: Array.isArray(l.globalMods) ? l.globalMods.map(m => ({ ...m, pts: flip(m.pts) })) : [],
         manualMods: Array.isArray(l.manualMods) ? l.manualMods.map(m => ({ ...m, pts: flip(m.pts) })) : []
@@ -1008,7 +1031,19 @@
     }
 
     function render() {
-      renderAuth();
+      // Sticker header (solo immagine, nessun testo)
+      if (state.headerStickerUrl) {
+        el("headerStickerImg").src = state.headerStickerUrl;
+        el("headerStickerBox").classList.add("show");
+      } else {
+        el("headerStickerImg").removeAttribute("src");
+        el("headerStickerBox").classList.remove("show");
+      }
+
+      el("authInfo").textContent = currentUser ? `Connesso come ${currentUser.displayName || currentUser.email}` : "Non hai ancora effettuato l'accesso con Google.";
+      el("btnGoogleLogin").style.display = currentUser ? "none" : "inline-block";
+      el("btnGoogleLogout").style.display = currentUser ? "inline-block" : "none";
+
       renderModeGrid();
       el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
 
@@ -1022,10 +1057,10 @@
       el("myPlayerBox").innerHTML = !currentUser
         ? "Accedi con Google qui sopra per creare o collegare il tuo giocatore."
         : myPlayer
-          ? `Giocatore collegato in automatico: <strong>${myPlayer.name}</strong>.`
+          ? `<div class="player-row"><div class="avatar">${myPlayer.avatarUrl ? `<img src="${myPlayer.avatarUrl}" alt="" />` : myPlayer.name.slice(0, 2).toUpperCase()}</div><div>Giocatore collegato: <strong>${myPlayer.name}</strong></div></div>`
           : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
-
       el("createPlayerRow").style.display = (!currentUser || myPlayer) ? "none" : "grid";
+      el("myAvatarControls").style.display = (currentUser && myPlayer) ? "flex" : "none";
 
       el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
       if (isAdmin) {
@@ -1034,96 +1069,46 @@
         if (players.some(p => p.id === prev)) el("logPlayer").value = prev;
         const activeAdminPlayer = players.find(p => p.id === el("logPlayer").value) || myPlayer;
         el("logPlayerChip").textContent = activeAdminPlayer ? `Giocatore: ${activeAdminPlayer.name}` : "Giocatore: nessuno";
-      } else if (myPlayer) {
-        el("logPlayerChip").textContent = `Giocatore: ${myPlayer.name}`;
       } else {
-        el("logPlayerChip").textContent = currentUser
-          ? "Crea prima il tuo giocatore nella scheda Classifica"
-          : "Accedi con Google per collegare il tuo giocatore";
+        el("logPlayerChip").textContent = myPlayer ? `Giocatore: ${myPlayer.name}` : (currentUser ? "Crea prima il tuo giocatore nella scheda Classifica" : "Accedi con Google per collegare il tuo giocatore");
       }
 
       const scores = Object.fromEntries(players.map(p => [p.id, 0]));
-      logs.forEach(l => {
-        if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0);
-      });
+      logs.forEach(l => { if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0); });
       const ranked = [...players].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
 
       el("statPlayers").textContent = players.length;
       el("statLogs").textContent = logs.length;
       el("statLeader").textContent = ranked[0] ? ranked[0].name.split(" ")[0] : "-";
 
-      el("rankList").innerHTML = ranked.length
-        ? ranked.map((p, i) => {
-            const pts = scores[p.id] || 0;
-            const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
-            const { avg, days } = computeDailyAverage(p.id, logs);
-            const avgTxt = avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`;
-            return `
-              <div class="list-item">
-                <div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div>
-                <div class="rank-meta">
-                  <div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div>
-                  <div class="muted">${avgTxt}</div>
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="muted">Nessun giocatore.</div>`;
+      el("rankList").innerHTML = ranked.length ? ranked.map((p, i) => {
+        const pts = scores[p.id] || 0;
+        const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
+        const { avg, days } = computeDailyAverage(p.id, logs);
+        return `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
+      }).join("") : `<div class="muted">Nessun giocatore.</div>`;
 
       const prevTask = el("logTask").value;
-      el("logTask").innerHTML = tasks.length
-        ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
-        : `<option value="">Nessuna mansione</option>`;
+      el("logTask").innerHTML = tasks.length ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("") : `<option value="">Nessuna mansione</option>`;
       if (tasks.some(t => t.id === prevTask)) el("logTask").value = prevTask;
-
       const activeTask = tasks.find(t => t.id === el("logTask").value) || null;
       lastRenderedTaskId = activeTask ? activeTask.id : null;
       renderFixedOptsButtons(activeTask);
       calcPreview();
 
-      el("historyList").innerHTML = logs.length
-        ? [...logs].reverse().map(l => {
-            const tag = l.baseLabel || (l.baseMode === "riposo" ? "Riposo" : l.baseMode === "ferie" ? "Ferie" : (l.taskName || "Turno"));
-            const fixedList = Array.isArray(l.fixedOpts) && l.fixedOpts.length
-              ? l.fixedOpts.map(o => `${o.label} ${o.pts >= 0 ? "+" : ""}${o.pts}`).join(", ")
-              : (l.customOptLabel && l.customOptPts ? `${l.customOptLabel} ${l.customOptPts >= 0 ? "+" : ""}${l.customOptPts}` : "");
-            const globalList = Array.isArray(l.globalMods) && l.globalMods.length
-              ? l.globalMods.map(m => `${m.label} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ")
-              : "";
-            const detail = l.baseMode === "turno"
-              ? ` · ${l.taskName || "Turno"} (${l.shift}${l.finish ? " + finire" : ""}${l.ttSwap ? " + TT" : ""}${fixedList ? ` · ${fixedList}` : ""})`
-              : (l.bloodDonation ? " (+ donazione sangue)" : "");
-            const extraMods = [globalList, l.manualMods?.length ? l.manualMods.map(m => `${m.label || "Manuale"} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ") : ""]
-              .filter(Boolean).join(" · ");
-            return `
-              <div class="list-item">
-                <div>
-                  <strong>${l.playerName}</strong> · ${tag}${detail}
-                  <div class="muted">${l.date || ""}${extraMods ? " · " + extraMods : ""}</div>
-                </div>
-                <div class="actions-inline">
-                  <span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>
-                  ${canDeleteLog(l) ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="muted">Nessuna registrazione.</div>`;
+      el("historyList").innerHTML = logs.length ? [...logs].reverse().map(l => {
+        const tag = l.baseLabel || l.taskName || "Turno";
+        const dk = extractDayKey(l);
+        const canMod = canModifyLog(l);
+        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${tag}${l.baseMode === "turno" ? ` · ${l.taskName || ""} (${l.shift})` : ""}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">48h</span>`}</div></div>`;
+      }).join("") : `<div class="muted">Nessuna registrazione.</div>`;
+      bindDeleteLogButtons(el("historyList"));
 
       renderMonths(players, logs);
+      renderCalendarCard(calRank, players, logs);
+      renderCalendarCard(calLog, players, logs);
 
-      el("rulesTasks").innerHTML = tasks.length
-        ? tasks.map(t => {
-            const finTxt = (t.hasFinish ?? (Number(t.finishDelta || 0) !== 0)) ? `Fin ${t.finishDelta >= 0 ? "+" : ""}${t.finishDelta}` : "No fin";
-            const ttTxt = t.ttSwap ? ` · TT G${Number(state.ttSwapG ?? 2) >= 0 ? "+" : ""}${Number(state.ttSwapG ?? 2)}/N${Number(state.ttSwapN ?? 3) >= 0 ? "+" : ""}${Number(state.ttSwapN ?? 3)}` : "";
-            const fixedOpts = getTaskFixedOptions(t);
-            const optTxt = fixedOpts.length
-              ? " · Fissi: " + fixedOpts.map(o => `${o.label} (${o.pts >= 0 ? "+" : ""}${o.pts})`).join(", ")
-              : "";
-            return `<div class="list-item"><div><strong>${t.name}</strong></div><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · ${finTxt}${ttTxt}${optTxt}</div></div>`;
-          }).join("")
-        : `<div class="muted">Listone vuoto.</div>`;
-
+      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong></div><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div></div>`).join("") : `<div class="muted">Listone vuoto.</div>`;
       const bloodPts = Number(state.bloodDonationPts ?? 2);
       el("rulesMods").innerHTML = `
         ${baseItems.map(b => `<div class="list-item"><div>${b.label} (base${b.excludeAvg ? ", escluso media" : ""})</div><div class="pts ${b.pts < 0 ? "neg" : ""}">${b.pts >= 0 ? "+" : ""}${b.pts}</div></div>`).join("")}
@@ -1131,218 +1116,115 @@
         ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
       `;
 
-      el("adminBaseItems").innerHTML = baseItems.length
-        ? baseItems.map(b => `
-            <div class="list-item">
-              <div>
-                <strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)
-                <div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div>
-              </div>
-              <div class="actions-inline">
-                <button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button>
-                <button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button>
-              </div>
-            </div>
-          `).join("")
-        : `<div class="muted">Nessuna voce base configurata.</div>`;
+      el("adminBaseItems").innerHTML = baseItems.map(b => `<div class="list-item"><div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button></div></div>`).join("");
+      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `<div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
+      el("adminPlayers").innerHTML = players.map(p => `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>`).join("");
+      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessuna mansione presente.</div>`;
 
-      el("adminGlobalMods").innerHTML = globalMods.length
-        ? globalMods.map(m => `
-            <div class="list-item">
-              <span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span>
-              <div class="actions-inline">
-                <button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button>
-                <button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button>
-              </div>
-            </div>
-          `).join("")
-        : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
-
-      el("adminPlayers").innerHTML = players.map(p => `
-        <div class="list-item">
-          <span>${p.name}</span>
-          <button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button>
-        </div>
-      `).join("");
-
-      el("adminTasks").innerHTML = tasks.length
-        ? tasks.map(t => {
-            const fixedOpts = getTaskFixedOptions(t);
-            const optTxt = fixedOpts.length
-              ? " · Fissi: " + fixedOpts.map(o => `${o.label} (${o.pts >= 0 ? "+" : ""}${o.pts})`).join(", ")
-              : "";
-            return `
-              <div class="list-item">
-                <div><strong>${t.name}</strong><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}${optTxt}</div></div>
-                <div class="actions-inline">
-                  <button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button>
-                  <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="muted">Nessuna mansione presente.</div>`;
-
-      document.querySelectorAll("[data-edit-base]").forEach(btn => {
-        btn.onclick = () => {
-          const b = getBaseItems().find(x => x.id === btn.dataset.editBase);
-          if (!b) return;
-          editingBaseItemId = b.id;
-          el("baseItemLabel").value = b.label;
-          el("baseItemPts").value = b.pts;
-          el("baseItemKind").value = b.kind;
-          el("baseItemExcludeAvg").checked = b.excludeAvg;
-          el("btnSaveBaseItem").textContent = "Aggiorna Voce Base";
-          el("btnCancelEditBaseItem").style.display = "block";
-        };
+      document.querySelectorAll("[data-edit-base]").forEach(btn => btn.onclick = () => {
+        const b = getBaseItems().find(x => x.id === btn.dataset.editBase); if (!b) return;
+        editingBaseItemId = b.id; el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = b.excludeAvg;
+        el("btnSaveBaseItem").textContent = "Aggiorna Voce Base"; el("btnCancelEditBaseItem").style.display = "block";
       });
-      document.querySelectorAll("[data-del-base]").forEach(btn => {
-        btn.onclick = async () => {
-          const current = getBaseItems();
-          if (current.length <= 1) return alert("Deve restare almeno una voce base.");
-          state.baseItems = current.filter(x => x.id !== btn.dataset.delBase);
-          if (editingBaseItemId === btn.dataset.delBase) resetBaseItemForm();
-          await saveState();
-        };
+      document.querySelectorAll("[data-del-base]").forEach(btn => btn.onclick = async () => {
+        const cur = getBaseItems(); if (cur.length <= 1) return alert("Deve restare almeno una voce base.");
+        state.baseItems = cur.filter(x => x.id !== btn.dataset.delBase);
+        if (editingBaseItemId === btn.dataset.delBase) resetBaseItemForm();
+        await saveState();
       });
-      document.querySelectorAll("[data-del-log]").forEach(btn => {
-        btn.onclick = async () => {
-          const target = state.logs.find(x => x.id === btn.dataset.delLog);
-          if (!target || !canDeleteLog(target)) return alert("Puoi cancellare solo le tue voci.");
-          state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
-          await saveState();
-        };
+      document.querySelectorAll("[data-edit-gmod]").forEach(btn => btn.onclick = () => {
+        const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod); if (!m) return;
+        editingGlobalModId = m.id; el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
+        el("btnAddGlobalMod").textContent = "Aggiorna"; el("btnCancelEditGlobalMod").style.display = "block";
       });
-      document.querySelectorAll("[data-edit-gmod]").forEach(btn => {
-        btn.onclick = () => {
-          const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod);
-          if (!m) return;
-          editingGlobalModId = m.id;
-          el("globalModLabel").value = m.label;
-          el("globalModPts").value = Number(m.pts || 0);
-          el("btnAddGlobalMod").textContent = "Aggiorna";
-          el("btnCancelEditGlobalMod").style.display = "block";
-        };
+      document.querySelectorAll("[data-del-gmod]").forEach(btn => btn.onclick = async () => {
+        state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
+        selectedGlobalModIds.delete(btn.dataset.delGmod);
+        if (editingGlobalModId === btn.dataset.delGmod) resetGlobalModForm();
+        await saveState();
       });
-      document.querySelectorAll("[data-del-gmod]").forEach(btn => {
-        btn.onclick = async () => {
-          state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
-          selectedGlobalModIds.delete(btn.dataset.delGmod);
-          if (editingGlobalModId === btn.dataset.delGmod) resetGlobalModForm();
-          await saveState();
-        };
+      document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => { state.players = state.players.filter(x => x.id !== btn.dataset.delPlayer); await saveState(); });
+      document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
+        const t = state.tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
+        editingTaskId = t.id; editingFixedOpts = getTaskFixedOptions(t).map(o => ({ ...o }));
+        el("taskFormTitle").textContent = `Modifica Mansione: ${t.name}`;
+        el("taskName").value = t.name; el("taskG").value = Number(t.G || 0); el("taskS").value = Number(t.S || 0); el("taskN").value = Number(t.N || 0); el("taskFinish").value = Number(t.finishDelta || 0);
+        el("btnAddTask").textContent = "Salva Modifiche"; el("btnCancelEditTask").style.display = "block"; renderTaskFixedOptRows();
       });
-      document.querySelectorAll("[data-del-player]").forEach(btn => {
-        btn.onclick = async () => {
-          state.players = state.players.filter(x => x.id !== btn.dataset.delPlayer);
-          await saveState();
-        };
-      });
-      document.querySelectorAll("[data-edit-task]").forEach(btn => {
-        btn.onclick = () => {
-          const t = state.tasks.find(x => x.id === btn.dataset.editTask);
-          if (!t) return;
-          editingTaskId = t.id;
-          editingFixedOpts = getTaskFixedOptions(t).map(o => ({ ...o }));
-          el("taskFormTitle").textContent = `Modifica Mansione: ${t.name}`;
-          el("taskName").value = t.name;
-          el("taskG").value = Number(t.G || 0);
-          el("taskS").value = Number(t.S || 0);
-          el("taskN").value = Number(t.N || 0);
-          el("taskFinish").value = Number(t.finishDelta || 0);
-          el("btnAddTask").textContent = "Salva Modifiche";
-          el("btnCancelEditTask").style.display = "block";
-          renderTaskFixedOptRows();
-          el("taskName").scrollIntoView({ behavior: "smooth", block: "center" });
-        };
-      });
-      document.querySelectorAll("[data-del-task]").forEach(btn => {
-        btn.onclick = async () => {
-          state.tasks = state.tasks.filter(x => x.id !== btn.dataset.delTask);
-          if (editingTaskId === btn.dataset.delTask) resetTaskForm();
-          await saveState();
-        };
+      document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
+        state.tasks = state.tasks.filter(x => x.id !== btn.dataset.delTask);
+        if (editingTaskId === btn.dataset.delTask) resetTaskForm();
+        await saveState();
       });
     }
 
-    el("btnGoogleLogin").onclick = async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        if (
-          err?.code === "auth/popup-blocked" ||
-          err?.code === "auth/operation-not-supported-in-this-environment" ||
-          err?.code === "auth/cancelled-popup-request"
-        ) {
-          await signInWithRedirect(auth, provider);
-        } else {
-          alert("Accesso Google non riuscito: " + (err?.code || "") + " " + (err?.message || err));
-        }
-      }
+    // Sticker header (solo Admin)
+    el("btnPickSticker").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("headerStickerFile").click(); };
+    el("headerStickerFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f || !isAdmin) return;
+      state.headerStickerUrl = await fileToCompressedDataUrl(f, 220, 0.82);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
+
+    // Avatar giocatore (autonomia utente)
+    el("btnPickMyAvatar").onclick = () => { if (!currentUser || !getMyPlayer()) return; el("myAvatarFile").click(); };
+    el("myAvatarFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; const mine = getMyPlayer(); if (!f || !mine) return;
+      const dataUrl = await fileToCompressedDataUrl(f, 240, 0.78);
+      state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: dataUrl } : p);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveMyAvatar").onclick = async () => {
+      const mine = getMyPlayer(); if (!mine) return;
+      state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: "" } : p);
+      await saveState();
     };
 
-    el("btnGoogleLogout").onclick = async () => {
-      await signOut(auth);
+    el("btnGoogleLogin").onclick = async () => {
+      try { await signInWithPopup(auth, provider); }
+      catch (err) {
+        if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment" || err?.code === "auth/cancelled-popup-request") await signInWithRedirect(auth, provider);
+        else alert("Accesso Google non riuscito: " + (err?.message || err));
+      }
     };
+    el("btnGoogleLogout").onclick = async () => { await signOut(auth); };
 
     el("btnCreateMyPlayer").onclick = async () => {
       if (!currentUser) return alert("Accedi prima con Google.");
       if (getMyPlayer()) return alert("Hai già un giocatore collegato.");
-      const name = el("selfPlayerName").value.trim();
-      if (!name) return alert("Inserisci il nome del tuo giocatore.");
-      state.players.push({
-        id: "p_" + Date.now(),
-        name,
-        ownerUid: currentUser.uid,
-        ownerEmail: (currentUser.email || "").toLowerCase()
-      });
-      el("selfPlayerName").value = "";
-      await saveState();
-      alert("Giocatore creato e collegato al tuo account Google!");
+      const name = el("selfPlayerName").value.trim(); if (!name) return alert("Inserisci il nome del tuo giocatore.");
+      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: currentUser.uid, ownerEmail: (currentUser.email || "").toLowerCase() });
+      el("selfPlayerName").value = ""; await saveState();
     };
 
     ["logPlayer", "logShift", "logFinish", "logTtSwap", "logBloodDonation"].forEach(id => {
       el(id).addEventListener("input", calcPreview);
-      el(id).addEventListener("change", () => {
-        if (id === "logPlayer") render();
-        else calcPreview();
-      });
+      el(id).addEventListener("change", () => { if (id === "logPlayer") render(); else calcPreview(); });
     });
-
+    el("logDayKey").addEventListener("change", () => { selectedCalDayKey = el("logDayKey").value || todayKey(); render(); });
     el("logTask").addEventListener("change", () => {
       const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
-      lastRenderedTaskId = task ? task.id : null;
-      selectedFixedOptIndices.clear();
-      renderFixedOptsButtons(task);
-      calcPreview();
+      lastRenderedTaskId = task ? task.id : null; selectedFixedOptIndices.clear(); renderFixedOptsButtons(task); calcPreview();
     });
 
     el("btnSaveLog").onclick = async () => {
       if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare.");
       const myPlayer = getMyPlayer();
-      const player = isAdmin
-        ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer)
-        : myPlayer;
+      const player = isAdmin ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer) : myPlayer;
       if (!player) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
-      if (!isAdmin && player.ownerUid !== currentUser.uid) {
-        return alert("Puoi registrare solo sul tuo giocatore.");
-      }
+      const dayKey = el("logDayKey").value || todayKey();
       const info = calcPreview();
       const now = new Date();
-      const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      const taskName = info.baseMode === "riposo"
-        ? info.baseItem.label
-        : info.baseMode === "ferie"
-          ? info.baseItem.label
-          : (info.task ? info.task.name : info.baseItem.label);
 
       state.logs.push({
         id: "l_" + Date.now(),
+        createdAtMs: Date.now(),
         kind: info.baseMode,
         ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
         playerId: player.id,
         playerName: player.name,
-        taskName,
+        taskName: info.baseMode === "turno" && info.task ? info.task.name : info.baseItem.label,
         shift: info.shift,
         baseId: info.baseItem.id,
         baseLabel: info.baseItem.label,
@@ -1359,215 +1241,77 @@
         date: now.toLocaleString("it-IT")
       });
 
-      el("logFinish").checked = false;
-      el("logTtSwap").checked = false;
-      el("logBloodDonation").checked = false;
-      selectedFixedOptIndices.clear();
-      selectedGlobalModIds.clear();
-      const currentTask = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
-      renderFixedOptsButtons(currentTask);
-      renderGlobalModsButtons();
-      manualRows = [{ label: "", pts: 0 }];
-      renderManualRows();
+      selectedCalDayKey = dayKey;
+      const [y, m] = dayKey.split("-");
+      calYear = Number(y); calMonth = Number(m) - 1;
+      el("logFinish").checked = false; el("logTtSwap").checked = false; el("logBloodDonation").checked = false;
+      selectedFixedOptIndices.clear(); selectedGlobalModIds.clear();
+      manualRows = [{ label: "", pts: 0 }]; renderManualRows();
       await saveState();
       alert("Salvato!");
     };
 
     el("btnUnlock").onclick = () => {
       if (el("pinInput").value.trim() === (state.adminPin || "123456")) {
-        isAdmin = true;
-        el("adminBadge").textContent = "Admin";
-        el("adminLockCard").style.display = "none";
-        el("adminPanel").style.display = "block";
-        render();
-      } else {
-        alert("PIN errato.");
-      }
+        isAdmin = true; el("adminBadge").textContent = "Admin"; el("adminLockCard").style.display = "none"; el("adminPanel").style.display = "block"; render();
+      } else alert("PIN errato.");
     };
-
     el("btnLockAdmin").onclick = () => {
-      isAdmin = false;
-      el("pinInput").value = "";
-      el("adminBadge").textContent = "Ospite";
-      el("adminLockCard").style.display = "block";
-      el("adminPanel").style.display = "none";
-      render();
+      isAdmin = false; el("pinInput").value = ""; el("adminBadge").textContent = "Ospite"; el("adminLockCard").style.display = "block"; el("adminPanel").style.display = "none"; render();
     };
 
     el("btnSaveBaseItem").onclick = async () => {
-      const label = el("baseItemLabel").value.trim();
-      if (!label) return alert("Inserisci il nome della voce base.");
-      const pts = Number(el("baseItemPts").value || 0);
-      const kind = el("baseItemKind").value;
-      const excludeAvg = el("baseItemExcludeAvg").checked;
-      const current = getBaseItems();
-
-      if (editingBaseItemId) {
-        state.baseItems = current.map(b => b.id === editingBaseItemId ? { ...b, label, pts, kind, excludeAvg } : b);
-      } else {
-        state.baseItems = [...current, { id: "b_" + Date.now(), label, pts, kind, excludeAvg }];
-      }
-      resetBaseItemForm();
-      await saveState();
+      const label = el("baseItemLabel").value.trim(); if (!label) return alert("Inserisci il nome della voce base.");
+      const payload = { label, pts: Number(el("baseItemPts").value || 0), kind: el("baseItemKind").value, excludeAvg: el("baseItemExcludeAvg").checked };
+      const cur = getBaseItems();
+      state.baseItems = editingBaseItemId ? cur.map(b => b.id === editingBaseItemId ? { ...b, ...payload } : b) : [...cur, { id: "b_" + Date.now(), ...payload }];
+      resetBaseItemForm(); await saveState();
     };
-
-    el("btnSaveBloodPts").onclick = async () => {
-      state.bloodDonationPts = Number(el("bloodPtsInput").value || 0);
-      await saveState();
-      alert("Punti donazione sangue aggiornati.");
-    };
-
+    el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
     el("btnAddGlobalMod").onclick = async () => {
-      const label = el("globalModLabel").value.trim();
-      const pts = Number(el("globalModPts").value || 0);
-      if (!label || pts === 0) return alert("Inserisci nome e un valore punti diverso da 0.");
+      const label = el("globalModLabel").value.trim(); const pts = Number(el("globalModPts").value || 0);
+      if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
       if (!Array.isArray(state.modifiers)) state.modifiers = [];
-      if (editingGlobalModId) {
-        const idx = state.modifiers.findIndex(x => x.id === editingGlobalModId);
-        if (idx !== -1) state.modifiers[idx] = { ...state.modifiers[idx], label, pts };
-      } else {
-        state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
-      }
-      resetGlobalModForm();
-      await saveState();
+      if (editingGlobalModId) state.modifiers = state.modifiers.map(m => m.id === editingGlobalModId ? { ...m, label, pts } : m);
+      else state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
+      resetGlobalModForm(); await saveState();
     };
-
-    el("btnAddPlayer").onclick = async () => {
-      const name = el("newPlayerName").value.trim();
-      if (!name) return;
-      state.players.push({ id: "p_" + Date.now(), name, ownerUid: "", ownerEmail: "" });
-      el("newPlayerName").value = "";
-      await saveState();
-    };
-
+    el("btnAddPlayer").onclick = async () => { const name = el("newPlayerName").value.trim(); if (!name) return; state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: "", ownerEmail: "" }); el("newPlayerName").value = ""; await saveState(); };
     el("btnAddTask").onclick = async () => {
-      const name = el("taskName").value.trim();
-      if (!name) return alert("Inserisci il nome della mansione.");
+      const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
       const finishDelta = Number(el("taskFinish").value || 0);
-      const customOptions = editingFixedOpts
-        .map(o => ({ label: String(o.label || "").trim(), pts: Number(o.pts || 0) }))
-        .filter(o => o.label && o.pts !== 0);
-
-      const payload = {
-        name,
-        G: Number(el("taskG").value || 0),
-        S: Number(el("taskS").value || 0),
-        N: Number(el("taskN").value || 0),
-        finishDelta,
-        hasFinish: finishDelta !== 0,
-        ttSwap: name.toLowerCase().includes("tt"),
-        customOptions,
-        customOptLabel: "",
-        customOptPts: 0
-      };
-
-      if (editingTaskId) {
-        const idx = state.tasks.findIndex(x => x.id === editingTaskId);
-        if (idx !== -1) {
-          state.tasks[idx] = { ...state.tasks[idx], ...payload };
-        }
-      } else {
-        state.tasks.push({ id: "t_" + Date.now(), ...payload });
-      }
-      resetTaskForm();
-      await saveState();
+      const customOptions = editingFixedOpts.map(o => ({ label: String(o.label || "").trim(), pts: Number(o.pts || 0) })).filter(o => o.label && o.pts !== 0);
+      const payload = { name, G: Number(el("taskG").value || 0), S: Number(el("taskS").value || 0), N: Number(el("taskN").value || 0), finishDelta, hasFinish: finishDelta !== 0, ttSwap: name.toLowerCase().includes("tt"), customOptions };
+      if (editingTaskId) state.tasks = state.tasks.map(t => t.id === editingTaskId ? { ...t, ...payload } : t);
+      else state.tasks.push({ id: "t_" + Date.now(), ...payload });
+      resetTaskForm(); await saveState();
     };
-
     el("btnInvertSigns").onclick = async () => {
-      if (!confirm("Invertire i segni (+/-) di tutte le mansioni del listone attuale?")) return;
+      if (!confirm("Invertire i segni (+/-) del listone attuale?")) return;
       const flip = (n) => (Number(n || 0) === 0 ? 0 : -Number(n));
-      state.tasks = (state.tasks || []).map(t => ({
-        ...t,
-        G: flip(t.G),
-        S: flip(t.S),
-        N: flip(t.N),
-        finishDelta: flip(t.finishDelta),
-        customOptions: getTaskFixedOptions(t).map(o => ({ label: o.label, pts: flip(o.pts) })),
-        customOptLabel: "",
-        customOptPts: 0
-      }));
-      if (confirm("Vuoi invertire anche i punteggi dei turni già salvati nello Storico?")) {
-        flipAllHistorySigns();
-      }
-      await saveState();
-      alert("Segni aggiornati!");
-    };
-
-    el("btnInvertHistorySigns").onclick = async () => {
-      if (!confirm("Invertire i segni (+/-) di tutti i turni già salvati nello Storico?")) return;
-      flipAllHistorySigns();
-      await saveState();
-      alert("Storico aggiornato!");
-    };
-
-    el("btnSeedTasks").onclick = async () => {
-      if (!confirm("Ripristinare il listone base con i segni invertiti (lavori tosti = malus)?")) return;
-      state.tasks = structuredClone(BASE_TASKS);
-      resetTaskForm();
-      await saveState();
-      alert("Listone base invertito ripristinato!");
-    };
-
-    el("btnClearTasks").onclick = async () => {
-      if (!confirm("Vuoi cancellare tutte le mansioni dal listone?")) return;
-      state.tasks = [];
-      resetTaskForm();
+      state.tasks = (state.tasks || []).map(t => ({ ...t, G: flip(t.G), S: flip(t.S), N: flip(t.N), finishDelta: flip(t.finishDelta), customOptions: getTaskFixedOptions(t).map(o => ({ label: o.label, pts: flip(o.pts) })) }));
+      if (confirm("Invertire anche i punteggi già salvati nello Storico?")) flipAllHistorySigns();
       await saveState();
     };
-
-    el("btnChangePin").onclick = async () => {
-      const pin = el("newPinInput").value.trim();
-      if (!/^\d{6}$/.test(pin)) return alert("Inserisci esattamente 6 cifre.");
-      state.adminPin = pin;
-      el("newPinInput").value = "";
-      await saveState();
-      alert("PIN aggiornato.");
-    };
-
-    el("btnResetPoints").onclick = async () => {
-      if (!confirm("Azzerare tutti i punti e lo storico turni di ogni giocatore? (Giocatori, listone e PIN restano invariati)")) return;
-      if (!confirm("Conferma finale: l'operazione cancellerà tutto lo storico su Firestore.")) return;
-      state.logs = [];
-      await saveState();
-      alert("Punti e storico azzerati.");
-    };
-
-    el("btnWipeDb").onclick = async () => {
-      if (!confirm("Svuotare mansioni e storico su Firestore? (Il PIN resta invariato)")) return;
-      state.tasks = [];
-      state.logs = [];
-      resetTaskForm();
-      await saveState();
-      alert("Database ripulito.");
-    };
+    el("btnInvertHistorySigns").onclick = async () => { if (!confirm("Invertire i segni dello Storico?")) return; flipAllHistorySigns(); await saveState(); };
+    el("btnSeedTasks").onclick = async () => { if (!confirm("Ripristinare il listone base?")) return; state.tasks = structuredClone(BASE_TASKS); resetTaskForm(); await saveState(); };
+    el("btnClearTasks").onclick = async () => { if (!confirm("Svuotare il listone?")) return; state.tasks = []; resetTaskForm(); await saveState(); };
+    el("btnChangePin").onclick = async () => { const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre."); state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato."); };
+    el("btnResetPoints").onclick = async () => { if (!confirm("Azzerare punti e storico?")) return; state.logs = []; await saveState(); };
+    el("btnWipeDb").onclick = async () => { if (!confirm("Svuotare mansioni e storico?")) return; state.tasks = []; state.logs = []; resetTaskForm(); await saveState(); };
 
     renderManualRows();
     renderTaskFixedOptRows();
-
-    getRedirectResult(auth).catch((err) => {
-      if (err) alert("Errore rientro Google: " + (err.code || "") + " " + err.message);
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      render();
-    });
+    getRedirectResult(auth).catch(() => {});
+    onAuthStateChanged(auth, (user) => { currentUser = user; render(); });
 
     try {
       const snap = await getDoc(stateRef);
-      if (!snap.exists()) {
-        await setDoc(stateRef, DEFAULT_STATE);
-      }
+      if (!snap.exists()) await setDoc(stateRef, DEFAULT_STATE);
       onSnapshot(stateRef, (docSnap) => {
-        if (docSnap.exists()) {
-          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
-          clearError();
-          render();
-        }
+        if (docSnap.exists()) { state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() }; clearError(); render(); }
       }, (err) => showError(err.message));
-    } catch (err) {
-      showError(err.message);
-    }
+    } catch (err) { showError(err.message); }
   </script>
 </body>
 </html>
