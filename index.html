@@ -204,7 +204,7 @@
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" data-tab="log">Registra</button>
+    <button type="button" class="active-check" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="months">Mesi</button>
@@ -303,8 +303,8 @@
 
         <div id="step3Box" class="step-box" style="display:none;">
           <div class="step-head">
-            <span class="step-title">Step 3 · Seleziona il tipo di lavoro</span>
-            <span id="step3Note" class="step-note">Dipende dalla mansione</span>
+            <span class="step-title">Step 3 · Lavoro in base alla mansione</span>
+            <span id="step3Note" class="step-note">Sbloccato dopo lo Step 2</span>
           </div>
           <div id="jobGrid" class="choice-grid"></div>
         </div>
@@ -372,7 +372,7 @@
 
     <section id="tab-rules" class="tab">
       <div class="card">
-        <h2>Listone Mansioni e Tipi di Lavoro</h2>
+        <h2>Listone Mansioni e Lavori</h2>
         <div id="rulesTasks"></div>
       </div>
       <div class="card">
@@ -417,7 +417,7 @@
           </div>
           <div class="row2" style="align-items:center;">
             <select id="baseItemKind">
-              <option value="turno">Turno (passa a Mansione)</option>
+              <option value="turno">Turno (passa a Step 2 Mansione)</option>
               <option value="ferie">Feria (salta diretto a Step 4)</option>
               <option value="riposo">Riposo / Escluso (salta a Step 4)</option>
             </select>
@@ -438,7 +438,7 @@
         </div>
 
         <div class="card">
-          <h2>Step 2 &amp; 3 · Mansioni e Tipi di Lavoro</h2>
+          <h2>Step 2 · Mansioni (Aggiungi, Modifica, Elimina)</h2>
           <input id="taskName" type="text" placeholder="Nome mansione (es. Stacker, RTG, Ralla, ECH, TT)" />
           <div class="row2">
             <input id="taskPts" type="number" placeholder="Punti mansione" value="0" />
@@ -447,20 +447,23 @@
               <span>Salta Step 3 (vai a Step 4)</span>
             </label>
           </div>
-          <label>Tipi di lavoro sbloccati da questa mansione (separati da virgola)</label>
-          <input id="taskJobsInput" type="text" placeholder="Es. Ferrovia, Nave, Piazzale, Housekeeping, Svuotamento, Verifiche" />
           <button id="btnAddTask" type="button">Salva Mansione</button>
           <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
-          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Tipi di Lavoro Base</button>
+          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Lavori Base</button>
           <div id="adminTasks" style="margin-top:12px;"></div>
+        </div>
 
-          <h3>Catalogo Tipi di Lavoro (punti opzionali)</h3>
-          <div class="manual-row">
-            <input id="jobCatalogName" type="text" placeholder="Nome tipo di lavoro" />
-            <input id="jobCatalogPts" type="number" placeholder="+/- pt" value="0" />
-            <button id="btnSaveJobCatalog" type="button" class="mini-btn">Salva</button>
+        <div class="card">
+          <h2>Step 3 · Lavori per Mansione (Aggiungi, Modifica, Elimina)</h2>
+          <label for="jobTaskSelect">Mansione di riferimento</label>
+          <select id="jobTaskSelect"></select>
+          <div class="manual-row" style="margin-top:10px;">
+            <input id="jobItemName" type="text" placeholder="Nome lavoro (es. Ferrovia, Nave, Piazzale)" />
+            <input id="jobItemPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnSaveJobForTask" type="button" class="mini-btn">Salva</button>
           </div>
-          <div id="adminJobsCatalog" style="margin-top:8px;"></div>
+          <button id="btnCancelEditJob" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Lavoro</button>
+          <div id="adminJobsForTask" style="margin-top:10px;"></div>
         </div>
 
         <div class="card">
@@ -475,7 +478,7 @@
               <select id="comboTaskSelect"></select>
             </div>
           </div>
-          <label for="comboJobSelect">Tipo di lavoro (se presente)</label>
+          <label for="comboJobSelect">Lavoro (se presente)</label>
           <select id="comboJobSelect"></select>
           <div class="manual-row" style="margin-top:10px;">
             <input id="comboModLabel" type="text" placeholder="Nome bonus/malus fisso" />
@@ -544,22 +547,42 @@
     ];
 
     const DEFAULT_TASKS = [
-      { id: "m_ralla", name: "Ralla", pts: 0, skipJobs: false, jobs: ["Ferrovia", "Nave", "Housekeeping", "Svuotamento", "Verifiche"] },
-      { id: "m_stacker", name: "Stacker", pts: 0, skipJobs: false, jobs: ["Ferrovia", "Nave", "Piazzale", "Housekeeping", "Svuotamento", "Verifiche"] },
-      { id: "m_rtg", name: "RTG", pts: 0, skipJobs: false, jobs: ["Nave", "Piazzale", "Svuotamento"] },
+      {
+        id: "m_ralla", name: "Ralla", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_r_fer", name: "Ferrovia", pts: 0 },
+          { id: "j_r_nav", name: "Nave", pts: 0 },
+          { id: "j_r_hou", name: "Housekeeping", pts: 0 },
+          { id: "j_r_svu", name: "Svuotamento", pts: 0 },
+          { id: "j_r_ver", name: "Verifiche", pts: 0 }
+        ]
+      },
+      {
+        id: "m_stacker", name: "Stacker", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_s_fer", name: "Ferrovia", pts: 0 },
+          { id: "j_s_nav", name: "Nave", pts: 0 },
+          { id: "j_s_pia", name: "Piazzale", pts: 0 },
+          { id: "j_s_hou", name: "Housekeeping", pts: 0 },
+          { id: "j_s_svu", name: "Svuotamento", pts: 0 },
+          { id: "j_s_ver", name: "Verifiche", pts: 0 }
+        ]
+      },
+      {
+        id: "m_rtg", name: "RTG", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_g_nav", name: "Nave", pts: 0 },
+          { id: "j_g_pia", name: "Piazzale", pts: 0 },
+          { id: "j_g_svu", name: "Svuotamento", pts: 0 }
+        ]
+      },
       { id: "m_tt", name: "TT", pts: 0, skipJobs: true, jobs: [] },
-      { id: "m_ech", name: "ECH", pts: 0, skipJobs: false, jobs: ["Piazzale"] },
+      {
+        id: "m_ech", name: "ECH", pts: 0, skipJobs: false,
+        jobs: [{ id: "j_e_pia", name: "Piazzale", pts: 0 }]
+      },
       { id: "m_ffss", name: "FFSS-FRIGO-GATE-PITSTOP", pts: 0, skipJobs: true, jobs: [] }
     ];
-
-    const DEFAULT_JOB_POINTS = {
-      "Ferrovia": 0,
-      "Nave": 0,
-      "Piazzale": 0,
-      "Housekeeping": 0,
-      "Svuotamento": 0,
-      "Verifiche": 0
-    };
 
     const DEFAULT_STATE = {
       adminPin: "123456",
@@ -569,7 +592,6 @@
       players: [],
       logs: [],
       tasks: DEFAULT_TASKS,
-      jobPoints: DEFAULT_JOB_POINTS,
       comboMods: {},
       modifiers: []
     };
@@ -622,17 +644,18 @@
     let currentUser = null;
     let isAdmin = false;
 
-    // Stato guidato in "Registra"
+    // Wizard "Registra"
     let selectedBaseId = null;
     let selectedTaskId = null;
-    let selectedJobName = null;
+    let selectedJobId = null;
     let selectedComboModIds = new Set();
     let selectedGlobalModIds = new Set();
     let manualRows = [{ label: "", pts: 0 }];
 
-    // Stato form Admin
+    // Form Admin
     let editingBaseItemId = null;
     let editingTaskId = null;
+    let editingJobId = null;
     let editingGlobalModId = null;
 
     const nowInit = new Date();
@@ -640,6 +663,14 @@
     let calMonth = nowInit.getMonth();
     let selectedCalDayKey = todayKey();
     el("logDayKey").value = selectedCalDayKey;
+
+    function normalizeJobs(rawJobs) {
+      if (!Array.isArray(rawJobs)) return [];
+      return rawJobs.map((j, idx) => {
+        if (typeof j === "string") return { id: `j_leg_${idx}_${j}`, name: j, pts: 0 };
+        return { id: j.id || `j_${idx}`, name: String(j.name || "").trim(), pts: Number(j.pts || 0) };
+      }).filter(j => j.name);
+    }
 
     function fileToCompressedDataUrl(file, maxSize = 360, quality = 0.78) {
       return new Promise((resolve, reject) => {
@@ -670,11 +701,12 @@
     }
 
     function getTasks() {
-      return Array.isArray(state.tasks) ? state.tasks : [];
-    }
-
-    function getJobPointsMap() {
-      return (state.jobPoints && typeof state.jobPoints === "object") ? state.jobPoints : {};
+      return (Array.isArray(state.tasks) ? state.tasks : []).map(t => ({
+        ...t,
+        pts: Number(t.pts || 0),
+        skipJobs: Boolean(t.skipJobs),
+        jobs: normalizeJobs(t.jobs)
+      }));
     }
 
     function getGlobalModifiers() {
@@ -683,13 +715,13 @@
         .filter(m => m.id && m.label && m.pts !== 0);
     }
 
-    function makeComboKey(baseId, taskId = "", jobName = "") {
-      return `${baseId || ""}||${taskId || ""}||${jobName || ""}`;
+    function makeComboKey(baseId, taskId = "", jobId = "") {
+      return `${baseId || ""}||${taskId || ""}||${jobId || ""}`;
     }
 
-    function getComboMods(baseId, taskId = "", jobName = "") {
+    function getComboMods(baseId, taskId = "", jobId = "") {
       const map = (state.comboMods && typeof state.comboMods === "object") ? state.comboMods : {};
-      const key = makeComboKey(baseId, taskId, jobName);
+      const key = makeComboKey(baseId, taskId, jobId);
       const list = Array.isArray(map[key]) ? map[key] : [];
       return list.filter(m => m && m.label && Number(m.pts || 0) !== 0);
     }
@@ -780,7 +812,7 @@
     function resetStepFlow() {
       selectedBaseId = null;
       selectedTaskId = null;
-      selectedJobName = null;
+      selectedJobId = null;
       selectedComboModIds.clear();
       selectedGlobalModIds.clear();
       el("logBloodDonation").checked = false;
@@ -795,9 +827,7 @@
         return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
       }
 
-      const isTurno = baseItem.kind === "turno";
-      if (!isTurno) {
-        // Feria o Riposo: salta direttamente allo Step 4
+      if (baseItem.kind !== "turno") {
         const bloodPts = Number(state.bloodDonationPts ?? 2);
         const bloodActive = baseItem.kind === "ferie" && el("logBloodDonation").checked;
         const comboList = getComboMods(baseItem.id, "", "");
@@ -814,42 +844,27 @@
           manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
 
         return {
-          ready: true,
-          showStep2: false,
-          showStep3: false,
-          showStep4: true,
-          baseItem,
-          task: null,
-          jobName: "",
-          comboList,
-          chosenCombo,
-          chosenGlobal,
-          manualList,
-          bloodActive,
-          bloodPts,
-          total,
-          comboLabel: baseItem.label
+          ready: true, showStep2: false, showStep3: false, showStep4: true,
+          baseItem, task: null, job: null, comboList, chosenCombo, chosenGlobal, manualList,
+          bloodActive, bloodPts, total, comboLabel: baseItem.label
         };
       }
 
-      // Turno: richiede Step 2 (Mansione)
       const tasks = getTasks();
       const task = tasks.find(t => t.id === selectedTaskId) || null;
       if (!task) {
         return { ready: false, showStep2: true, showStep3: false, showStep4: false, baseItem, total: 0 };
       }
 
-      const jobs = Array.isArray(task.jobs) ? task.jobs.filter(Boolean) : [];
-      const skipJobs = Boolean(task.skipJobs) || jobs.length === 0;
-      if (!skipJobs && !selectedJobName) {
+      const jobs = task.jobs || [];
+      const skipJobs = task.skipJobs || jobs.length === 0;
+      if (!skipJobs && !selectedJobId) {
         return { ready: false, showStep2: true, showStep3: true, showStep4: false, baseItem, task, jobs, total: 0 };
       }
 
-      const jobName = skipJobs ? "" : selectedJobName;
-      const jobPtsMap = getJobPointsMap();
-      const jobPts = jobName ? Number(jobPtsMap[jobName] || 0) : 0;
-
-      const comboList = getComboMods(baseItem.id, task.id, jobName);
+      const job = skipJobs ? null : (jobs.find(j => j.id === selectedJobId) || null);
+      const jobId = job ? job.id : "";
+      const comboList = getComboMods(baseItem.id, task.id, jobId);
       const chosenCombo = comboList.filter(m => selectedComboModIds.has(m.id));
       const globalList = getGlobalModifiers();
       const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
@@ -858,29 +873,16 @@
       const total =
         Number(baseItem.pts || 0) +
         Number(task.pts || 0) +
-        jobPts +
+        Number(job?.pts || 0) +
         chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
         chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
         manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
 
       return {
-        ready: true,
-        showStep2: true,
-        showStep3: !skipJobs,
-        showStep4: true,
-        baseItem,
-        task,
-        jobs,
-        jobName,
-        jobPts,
-        comboList,
-        chosenCombo,
-        chosenGlobal,
-        manualList,
-        bloodActive: false,
-        bloodPts: 0,
-        total,
-        comboLabel: `${baseItem.label} · ${task.name}${jobName ? ` · ${jobName}` : ""}`
+        ready: true, showStep2: true, showStep3: !skipJobs, showStep4: true,
+        baseItem, task, job, jobs, comboList, chosenCombo, chosenGlobal, manualList,
+        bloodActive: false, bloodPts: 0, total,
+        comboLabel: `${baseItem.label} · ${task.name}${job ? ` · ${job.name}` : ""}`
       };
     }
 
@@ -899,12 +901,9 @@
       el("ferieSection").style.display = isFerie ? "block" : "none";
       el("bloodDonationLabel").textContent = `Donazione sangue (${bloodPts >= 0 ? "+" : ""}${bloodPts})`;
       el("riposoSection").style.display = isRiposo ? "block" : "none";
-      if (isRiposo) {
-        el("riposoInfoText").textContent = `${flow.baseItem.label}: voce esclusa dalla media giornaliera.`;
-      }
+      if (isRiposo) el("riposoInfoText").textContent = `${flow.baseItem.label}: voce esclusa dalla media giornaliera.`;
       el("step4ComboLabel").textContent = flow.comboLabel || "";
 
-      // Bonus/Malus fissi dedicati alla combinazione
       const comboWrap = el("comboModsWrap");
       const comboBox = el("comboModsButtons");
       if (flow.comboList && flow.comboList.length) {
@@ -925,7 +924,6 @@
         comboBox.innerHTML = "";
       }
 
-      // Bonus/Malus generici fissi
       const globalList = getGlobalModifiers();
       const globalWrap = el("globalModsWrap");
       const globalBox = el("globalModsButtons");
@@ -952,7 +950,7 @@
       const parts = [];
       if (flow.baseItem) parts.push(`${flow.baseItem.label} ${Number(flow.baseItem.pts) >= 0 ? "+" : ""}${Number(flow.baseItem.pts)}`);
       if (flow.task && Number(flow.task.pts || 0) !== 0) parts.push(`${flow.task.name} ${Number(flow.task.pts) >= 0 ? "+" : ""}${Number(flow.task.pts)}`);
-      if (flow.jobName && Number(flow.jobPts || 0) !== 0) parts.push(`${flow.jobName} ${Number(flow.jobPts) >= 0 ? "+" : ""}${Number(flow.jobPts)}`);
+      if (flow.job && Number(flow.job.pts || 0) !== 0) parts.push(`${flow.job.name} ${Number(flow.job.pts) >= 0 ? "+" : ""}${Number(flow.job.pts)}`);
       if (flow.bloodActive) parts.push(`Donazione sangue ${bloodPts >= 0 ? "+" : ""}${bloodPts}`);
       (flow.chosenCombo || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
       (flow.chosenGlobal || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
@@ -974,7 +972,7 @@
         btn.onclick = () => {
           selectedBaseId = btn.dataset.baseId;
           selectedTaskId = null;
-          selectedJobName = null;
+          selectedJobId = null;
           selectedComboModIds.clear();
           el("logBloodDonation").checked = false;
           renderLogWizard();
@@ -988,23 +986,22 @@
       el("taskGrid").querySelectorAll("[data-task-id]").forEach(btn => {
         btn.onclick = () => {
           selectedTaskId = btn.dataset.taskId;
-          selectedJobName = null;
+          selectedJobId = null;
           selectedComboModIds.clear();
           renderLogWizard();
         };
       });
 
       const activeTask = tasks.find(t => t.id === selectedTaskId) || null;
-      const jobs = activeTask && Array.isArray(activeTask.jobs) ? activeTask.jobs.filter(Boolean) : [];
-      el("step3Note").textContent = activeTask ? `Per ${activeTask.name}` : "Dipende dalla mansione";
+      const jobs = activeTask ? activeTask.jobs : [];
+      el("step3Note").textContent = activeTask ? `Mansione: ${activeTask.name}` : "Sbloccato dopo lo Step 2";
       el("jobGrid").innerHTML = jobs.map(j => `
-        <button type="button" class="choice-btn ${j === selectedJobName ? "active" : ""}" data-job-name="${j}">${j}</button>
+        <button type="button" class="choice-btn ${j.id === selectedJobId ? "active" : ""}" data-job-id="${j.id}">${j.name}</button>
       `).join("");
-      el("jobGrid").querySelectorAll("[data-job-name]").forEach(btn => {
+      el("jobGrid").querySelectorAll("[data-job-id]").forEach(btn => {
         btn.onclick = () => {
-          selectedJobName = btn.dataset.jobName;
+          selectedJobId = btn.dataset.jobId;
           selectedComboModIds.clear();
-          calcPreview();
           renderLogWizard();
         };
       });
@@ -1116,10 +1113,52 @@
       }).join("");
     }
 
-    function renderAdminComboSelectors() {
-      const baseItems = getBaseItems();
-      const tasks = getTasks();
+    function renderAdminJobsSection(tasks) {
+      const prevTaskId = el("jobTaskSelect").value;
+      el("jobTaskSelect").innerHTML = tasks.length
+        ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
+        : `<option value="">Nessuna mansione</option>`;
+      if (tasks.some(t => t.id === prevTaskId)) el("jobTaskSelect").value = prevTaskId;
 
+      const activeTask = tasks.find(t => t.id === el("jobTaskSelect").value) || null;
+      const jobs = activeTask ? activeTask.jobs : [];
+      el("adminJobsForTask").innerHTML = !activeTask
+        ? `<div class="muted">Crea prima una mansione.</div>`
+        : activeTask.skipJobs
+          ? `<div class="muted">Questa mansione ha attivo "Salta Step 3".</div>`
+          : jobs.length
+            ? jobs.map(j => `
+                <div class="list-item">
+                  <span><strong>${j.name}</strong> (${Number(j.pts || 0) >= 0 ? "+" : ""}${Number(j.pts || 0)} pt)</span>
+                  <div class="actions-inline">
+                    <button type="button" class="secondary mini-btn" data-edit-job="${j.id}">Modifica</button>
+                    <button type="button" class="danger mini-btn" data-del-job="${j.id}">Elimina</button>
+                  </div>
+                </div>
+              `).join("")
+            : `<div class="muted">Nessun lavoro collegato a ${activeTask.name}.</div>`;
+
+      document.querySelectorAll("[data-edit-job]").forEach(btn => btn.onclick = () => {
+        if (!activeTask) return;
+        const j = activeTask.jobs.find(x => x.id === btn.dataset.editJob); if (!j) return;
+        editingJobId = j.id;
+        el("jobItemName").value = j.name;
+        el("jobItemPts").value = Number(j.pts || 0);
+        el("btnSaveJobForTask").textContent = "Aggiorna";
+        el("btnCancelEditJob").style.display = "block";
+      });
+      document.querySelectorAll("[data-del-job]").forEach(btn => btn.onclick = async () => {
+        if (!activeTask) return;
+        state.tasks = getTasks().map(t => t.id === activeTask.id
+          ? { ...t, jobs: t.jobs.filter(x => x.id !== btn.dataset.delJob) }
+          : t
+        );
+        if (editingJobId === btn.dataset.delJob) el("btnCancelEditJob").click();
+        await saveState();
+      });
+    }
+
+    function renderAdminComboSelectors(baseItems, tasks) {
       const prevBase = el("comboBaseSelect").value;
       el("comboBaseSelect").innerHTML = baseItems.map(b => `<option value="${b.id}">${b.label}</option>`).join("");
       if (baseItems.some(b => b.id === prevBase)) el("comboBaseSelect").value = prevBase;
@@ -1134,10 +1173,10 @@
       el("comboTaskSelect").disabled = !isTurno;
 
       const activeTask = tasks.find(t => t.id === el("comboTaskSelect").value) || null;
-      const jobs = activeTask && Array.isArray(activeTask.jobs) ? activeTask.jobs : [];
+      const jobs = activeTask ? activeTask.jobs : [];
       const prevJob = el("comboJobSelect").value;
-      el("comboJobSelect").innerHTML = `<option value="">— Nessun tipo di lavoro —</option>` + jobs.map(j => `<option value="${j}">${j}</option>`).join("");
-      if (jobs.includes(prevJob)) el("comboJobSelect").value = prevJob;
+      el("comboJobSelect").innerHTML = `<option value="">— Nessun lavoro —</option>` + jobs.map(j => `<option value="${j.id}">${j.name}</option>`).join("");
+      if (jobs.some(j => j.id === prevJob)) el("comboJobSelect").value = prevJob;
       else el("comboJobSelect").value = "";
 
       const key = makeComboKey(activeBase?.id || "", activeTask?.id || "", el("comboJobSelect").value || "");
@@ -1175,7 +1214,6 @@
       const players = state.players || [];
       const logs = state.logs || [];
       const tasks = getTasks();
-      const jobPtsMap = getJobPointsMap();
       const globalMods = getGlobalModifiers();
       const myPlayer = getMyPlayer();
 
@@ -1231,7 +1269,7 @@
 
       el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `
         <div class="list-item">
-          <div><strong>${t.name}</strong> (${Number(t.pts || 0) >= 0 ? "+" : ""}${Number(t.pts || 0)} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Tipi: ${(t.jobs || []).join(", ") || "—"}`}</div></div>
+          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Lavori: ${t.jobs.map(j => `${j.name} (${j.pts >= 0 ? "+" : ""}${j.pts})`).join(", ") || "—"}`}</div></div>
         </div>
       `).join("") : `<div class="muted">Nessuna mansione.</div>`;
 
@@ -1242,7 +1280,6 @@
         ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
       `;
 
-      // Admin liste
       el("adminBaseItems").innerHTML = baseItems.map(b => `
         <div class="list-item">
           <div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div>
@@ -1255,7 +1292,7 @@
 
       el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `
         <div class="list-item">
-          <div><strong>${t.name}</strong> (${Number(t.pts || 0) >= 0 ? "+" : ""}${Number(t.pts || 0)} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Tipi: ${(t.jobs || []).join(", ") || "—"}`}</div></div>
+          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `${t.jobs.length} lavori`}</div></div>
           <div class="actions-inline">
             <button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button>
             <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
@@ -1263,12 +1300,8 @@
         </div>
       `).join("") : `<div class="muted">Nessuna mansione.</div>`;
 
-      const jobKeys = Object.keys(jobPtsMap);
-      el("adminJobsCatalog").innerHTML = jobKeys.length ? jobKeys.map(k => `
-        <div class="list-item"><span><strong>${k}</strong> (${Number(jobPtsMap[k]) >= 0 ? "+" : ""}${Number(jobPtsMap[k])} pt)</span><button type="button" class="danger mini-btn" data-del-job="${k}">Elimina</button></div>
-      `).join("") : `<div class="muted">Nessun tipo di lavoro nel catalogo.</div>`;
-
-      renderAdminComboSelectors();
+      renderAdminJobsSection(tasks);
+      renderAdminComboSelectors(baseItems, tasks);
 
       el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `
         <div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>
@@ -1278,16 +1311,11 @@
         <div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>
       `).join("");
 
-      // Bind Admin
       document.querySelectorAll("[data-edit-base]").forEach(btn => btn.onclick = () => {
         const b = baseItems.find(x => x.id === btn.dataset.editBase); if (!b) return;
         editingBaseItemId = b.id;
-        el("baseItemLabel").value = b.label;
-        el("baseItemPts").value = b.pts;
-        el("baseItemKind").value = b.kind;
-        el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
-        el("btnSaveBaseItem").textContent = "Aggiorna Turno / Voce Base";
-        el("btnCancelEditBaseItem").style.display = "block";
+        el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
+        el("btnSaveBaseItem").textContent = "Aggiorna Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "block";
       });
       document.querySelectorAll("[data-del-base]").forEach(btn => btn.onclick = async () => {
         if (baseItems.length <= 1) return alert("Deve restare almeno un turno/voce base.");
@@ -1298,31 +1326,19 @@
       document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
         const t = tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
         editingTaskId = t.id;
-        el("taskName").value = t.name;
-        el("taskPts").value = Number(t.pts || 0);
-        el("taskSkipJobs").checked = Boolean(t.skipJobs);
-        el("taskJobsInput").value = (t.jobs || []).join(", ");
-        el("btnAddTask").textContent = "Aggiorna Mansione";
-        el("btnCancelEditTask").style.display = "block";
+        el("taskName").value = t.name; el("taskPts").value = t.pts; el("taskSkipJobs").checked = t.skipJobs;
+        el("btnAddTask").textContent = "Aggiorna Mansione"; el("btnCancelEditTask").style.display = "block";
       });
       document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
-        state.tasks = tasks.filter(x => x.id !== btn.dataset.delTask);
+        state.tasks = getTasks().filter(x => x.id !== btn.dataset.delTask);
         if (selectedTaskId === btn.dataset.delTask) selectedTaskId = null;
-        await saveState();
-      });
-      document.querySelectorAll("[data-del-job]").forEach(btn => btn.onclick = async () => {
-        const copy = { ...(state.jobPoints || {}) };
-        delete copy[btn.dataset.delJob];
-        state.jobPoints = copy;
         await saveState();
       });
       document.querySelectorAll("[data-edit-gmod]").forEach(btn => btn.onclick = () => {
         const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod); if (!m) return;
         editingGlobalModId = m.id;
-        el("globalModLabel").value = m.label;
-        el("globalModPts").value = Number(m.pts || 0);
-        el("btnAddGlobalMod").textContent = "Aggiorna";
-        el("btnCancelEditGlobalMod").style.display = "block";
+        el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
+        el("btnAddGlobalMod").textContent = "Aggiorna"; el("btnCancelEditGlobalMod").style.display = "block";
       });
       document.querySelectorAll("[data-del-gmod]").forEach(btn => btn.onclick = async () => {
         state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
@@ -1335,7 +1351,7 @@
       });
     }
 
-    // Azioni profilo utente
+    // Profilo utente
     el("btnRenameMyPlayer").onclick = async () => {
       const mine = getMyPlayer();
       if (!currentUser || !mine) return;
@@ -1402,7 +1418,7 @@
       const dayKey = el("logDayKey").value || todayKey();
       const now = new Date();
       const summary = flow.baseItem.kind === "turno"
-        ? `${flow.baseItem.label} · ${flow.task.name}${flow.jobName ? ` · ${flow.jobName}` : ""}`
+        ? `${flow.baseItem.label} · ${flow.task.name}${flow.job ? ` · ${flow.job.name}` : ""}`
         : flow.baseItem.label;
 
       state.logs.push({
@@ -1417,7 +1433,8 @@
         excludeAvg: Boolean(flow.baseItem.excludeAvg),
         taskId: flow.task ? flow.task.id : "",
         taskName: flow.task ? flow.task.name : flow.baseItem.label,
-        jobName: flow.jobName || "",
+        jobId: flow.job ? flow.job.id : "",
+        jobName: flow.job ? flow.job.name : "",
         summary,
         bloodDonation: Boolean(flow.bloodActive),
         comboMods: flow.chosenCombo || [],
@@ -1462,39 +1479,54 @@
     el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
 
     el("btnCancelEditTask").onclick = () => {
-      editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false; el("taskJobsInput").value = "";
+      editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false;
       el("btnAddTask").textContent = "Salva Mansione"; el("btnCancelEditTask").style.display = "none";
     };
     el("btnAddTask").onclick = async () => {
       const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
       const skipJobs = el("taskSkipJobs").checked;
-      const jobs = skipJobs ? [] : el("taskJobsInput").value.split(",").map(s => s.trim()).filter(Boolean);
-      const payload = { name, pts: Number(el("taskPts").value || 0), skipJobs, jobs };
+      const pts = Number(el("taskPts").value || 0);
       const cur = getTasks();
-      state.tasks = editingTaskId ? cur.map(t => t.id === editingTaskId ? { ...t, ...payload } : t) : [...cur, { id: "m_" + Date.now(), ...payload }];
-      const nextJobMap = { ...(state.jobPoints || {}) };
-      jobs.forEach(j => { if (nextJobMap[j] === undefined) nextJobMap[j] = 0; });
-      state.jobPoints = nextJobMap;
+      state.tasks = editingTaskId
+        ? cur.map(t => t.id === editingTaskId ? { ...t, name, pts, skipJobs, jobs: skipJobs ? [] : t.jobs } : t)
+        : [...cur, { id: "m_" + Date.now(), name, pts, skipJobs, jobs: [] }];
       el("btnCancelEditTask").click();
       await saveState();
     };
     el("btnSeedTasks").onclick = async () => {
-      if (!confirm("Ripristinare Mansioni e Tipi di Lavoro base?")) return;
+      if (!confirm("Ripristinare Mansioni e Lavori base?")) return;
       state.tasks = structuredClone(DEFAULT_TASKS);
-      state.jobPoints = { ...(state.jobPoints || {}), ...DEFAULT_JOB_POINTS };
       await saveState();
     };
 
-    el("btnSaveJobCatalog").onclick = async () => {
-      const name = el("jobCatalogName").value.trim(); if (!name) return alert("Inserisci il nome del tipo di lavoro.");
-      state.jobPoints = { ...(state.jobPoints || {}), [name]: Number(el("jobCatalogPts").value || 0) };
-      el("jobCatalogName").value = ""; el("jobCatalogPts").value = 0;
+    el("jobTaskSelect").addEventListener("change", () => {
+      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0; el("btnCancelEditJob").style.display = "none";
+      renderAdminJobsSection(getTasks());
+    });
+    el("btnCancelEditJob").onclick = () => {
+      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0;
+      el("btnSaveJobForTask").textContent = "Salva"; el("btnCancelEditJob").style.display = "none";
+    };
+    el("btnSaveJobForTask").onclick = async () => {
+      const taskId = el("jobTaskSelect").value;
+      const name = el("jobItemName").value.trim();
+      const pts = Number(el("jobItemPts").value || 0);
+      if (!taskId) return alert("Seleziona una mansione.");
+      if (!name) return alert("Inserisci il nome del lavoro.");
+      state.tasks = getTasks().map(t => {
+        if (t.id !== taskId) return t;
+        const jobs = editingJobId
+          ? t.jobs.map(j => j.id === editingJobId ? { ...j, name, pts } : j)
+          : [...t.jobs, { id: "j_" + Date.now(), name, pts }];
+        return { ...t, skipJobs: false, jobs };
+      });
+      el("btnCancelEditJob").click();
       await saveState();
     };
 
-    el("comboBaseSelect").addEventListener("change", renderAdminComboSelectors);
-    el("comboTaskSelect").addEventListener("change", renderAdminComboSelectors);
-    el("comboJobSelect").addEventListener("change", renderAdminComboSelectors);
+    el("comboBaseSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
+    el("comboTaskSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
+    el("comboJobSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
 
     el("btnAddComboMod").onclick = async () => {
       const label = el("comboModLabel").value.trim();
@@ -1502,8 +1534,8 @@
       if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
       const baseId = el("comboBaseSelect").value || "";
       const taskId = el("comboTaskSelect").value || "";
-      const jobName = el("comboJobSelect").value || "";
-      const key = makeComboKey(baseId, taskId, jobName);
+      const jobId = el("comboJobSelect").value || "";
+      const key = makeComboKey(baseId, taskId, jobId);
       const cur = Array.isArray(state.comboMods?.[key]) ? state.comboMods[key] : [];
       state.comboMods = { ...(state.comboMods || {}), [key]: [...cur, { id: "cm_" + Date.now(), label, pts }] };
       el("comboModLabel").value = ""; el("comboModPts").value = 0;
