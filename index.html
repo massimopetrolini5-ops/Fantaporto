@@ -84,6 +84,13 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 16px; margin-bottom: 14px; min-width: 0;
     }
+    .step-box {
+      border: 1px solid var(--line); background: rgba(20, 39, 68, 0.55);
+      border-radius: 14px; padding: 14px; margin-top: 12px;
+    }
+    .step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .step-title { font-size: 14px; font-weight: 800; color: var(--accent); }
+    .step-note { font-size: 12px; color: var(--muted); }
     h2 { margin: 0 0 12px; font-size: 16px; }
     h3 { margin: 14px 0 8px; font-size: 14px; color: var(--accent); }
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
@@ -92,14 +99,14 @@
       border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    .mode-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .mode-btn {
-      flex: 1 1 110px; margin: 0; padding: 12px 8px; border-radius: 12px;
+    .choice-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .choice-btn {
+      flex: 1 1 135px; margin: 0; padding: 11px 10px; border-radius: 12px;
       background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-      font-size: 14px; font-weight: 800;
+      font-size: 13px; font-weight: 800; text-align: center;
     }
-    .mode-btn.active {
-      background: rgba(56, 189, 248, 0.18);
+    .choice-btn.active {
+      background: rgba(56, 189, 248, 0.2);
       color: var(--accent);
       border-color: var(--accent);
     }
@@ -160,7 +167,7 @@
     }
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
-    .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 12px; }
+    .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 14px; }
     .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
     .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .auth-bar {
@@ -197,7 +204,7 @@
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" class="active-check" data-tab="log">Registra</button>
+    <button type="button" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="months">Mesi</button>
@@ -246,10 +253,16 @@
           <input id="selfPlayerName" type="text" placeholder="Il tuo nome giocatore" />
           <button id="btnCreateMyPlayer" type="button" style="margin:0;">Crea il mio giocatore</button>
         </div>
-        <div id="myAvatarControls" class="actions-inline" style="display:none; margin-top:10px;">
-          <input id="myAvatarFile" type="file" accept="image/*" style="display:none;" />
-          <button id="btnPickMyAvatar" type="button" class="secondary mini-btn">Carica / Cambia foto</button>
-          <button id="btnRemoveMyAvatar" type="button" class="danger mini-btn">Rimuovi foto</button>
+        <div id="myProfileEditBox" style="display:none; margin-top:12px;">
+          <div class="row2" style="margin-top:0;">
+            <input id="myRenameInput" type="text" placeholder="Nuovo nome giocatore" />
+            <button id="btnRenameMyPlayer" type="button" class="secondary" style="margin:0;">Rinomina</button>
+          </div>
+          <div id="myAvatarControls" class="actions-inline" style="margin-top:10px;">
+            <input id="myAvatarFile" type="file" accept="image/*" style="display:none;" />
+            <button id="btnPickMyAvatar" type="button" class="secondary mini-btn">Carica / Cambia foto</button>
+            <button id="btnRemoveMyAvatar" type="button" class="danger mini-btn">Rimuovi foto</button>
+          </div>
         </div>
       </div>
       <div class="card">
@@ -272,64 +285,67 @@
         <label for="logDayKey">Data giornata (blocco modifica utente dopo 48h)</label>
         <input id="logDayKey" type="date" />
 
-        <label>Seleziona giornata / voce base</label>
-        <div id="modeGrid" class="mode-grid"></div>
-
-        <div id="turnoSection">
-          <label for="logShift">Fascia oraria</label>
-          <select id="logShift">
-            <option value="G">Giorno (G)</option>
-            <option value="S">Sera (S)</option>
-            <option value="N">Notte (N)</option>
-          </select>
-
-          <label for="logTask">Mansione (Avviamento)</label>
-          <select id="logTask"></select>
-
-          <div class="checks" style="margin-top:12px;">
-            <label id="finishWrap" class="check">
-              <input id="logFinish" type="checkbox" />
-              <span id="finishLabel">A finire</span>
-            </label>
-            <label id="ttSwapWrap" class="check" style="display:none;">
-              <input id="logTtSwap" type="checkbox" />
-              <span id="ttSwapLabel">Con cambio TT</span>
-            </label>
+        <div class="step-box">
+          <div class="step-head">
+            <span class="step-title">Step 1 · Seleziona il turno</span>
+            <span class="step-note">Obbligatorio</span>
           </div>
-
-          <div id="fixedOptsWrap" style="display:none; margin-top:12px;">
-            <label>Bonus / Malus fissi della mansione (premi per aggiungere o togliere)</label>
-            <div id="fixedOptsButtons" class="fixed-opts-grid"></div>
-          </div>
+          <div id="modeGrid" class="choice-grid"></div>
         </div>
 
-        <div id="ferieSection" style="display:none;">
-          <div class="checks" style="margin-top:12px;">
+        <div id="step2Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 2 · Seleziona la mansione</span>
+            <span class="step-note">Sbloccato dopo lo Step 1</span>
+          </div>
+          <div id="taskGrid" class="choice-grid"></div>
+        </div>
+
+        <div id="step3Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 3 · Seleziona il tipo di lavoro</span>
+            <span id="step3Note" class="step-note">Dipende dalla mansione</span>
+          </div>
+          <div id="jobGrid" class="choice-grid"></div>
+        </div>
+
+        <div id="step4Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 4 · Bonus / Malus fissi e generici</span>
+            <span id="step4ComboLabel" class="step-note"></span>
+          </div>
+
+          <div id="ferieSection" style="display:none;">
             <label class="check">
               <input id="logBloodDonation" type="checkbox" />
               <span id="bloodDonationLabel">Donazione sangue (+2)</span>
             </label>
           </div>
-        </div>
 
-        <div id="riposoSection" style="display:none;">
-          <p id="riposoInfoText" class="muted" style="margin-top:12px;">Voce esclusa dalla media giornaliera.</p>
-        </div>
+          <div id="riposoSection" style="display:none;">
+            <p id="riposoInfoText" class="muted" style="margin:6px 0 0;">Voce esclusa dalla media giornaliera.</p>
+          </div>
 
-        <div id="globalModsWrap" style="display:none; margin-top:12px;">
-          <label>Bonus / Malus globali fissi (premi per attivare)</label>
-          <div id="globalModsButtons" class="fixed-opts-grid"></div>
-        </div>
+          <div id="comboModsWrap" style="display:none; margin-top:8px;">
+            <label>Bonus / Malus fissi dedicati a questa scelta</label>
+            <div id="comboModsButtons" class="fixed-opts-grid"></div>
+          </div>
 
-        <div id="manualModsSection">
-          <label>Bonus / Malus manuali</label>
-          <div id="manualModsList"></div>
-          <button id="btnAddManualRow" type="button" class="secondary" style="margin-top:4px;">+ Aggiungi bonus/malus manuale</button>
-        </div>
+          <div id="globalModsWrap" style="display:none; margin-top:10px;">
+            <label>Bonus / Malus generici fissi</label>
+            <div id="globalModsButtons" class="fixed-opts-grid"></div>
+          </div>
 
-        <div id="logPreview" class="preview-box">Totale: +6 pt</div>
-        <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
-        <button id="btnSaveLog" type="button">Salva</button>
+          <div id="manualModsSection" style="margin-top:10px;">
+            <label>Bonus / Malus manuali (a mano)</label>
+            <div id="manualModsList"></div>
+            <button id="btnAddManualRow" type="button" class="secondary" style="margin-top:4px;">+ Aggiungi bonus/malus manuale</button>
+          </div>
+
+          <div id="logPreview" class="preview-box">Totale: +0 pt</div>
+          <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
+          <button id="btnSaveLog" type="button">Salva registrazione</button>
+        </div>
       </div>
       <div id="calendarHostLog"></div>
     </section>
@@ -356,11 +372,11 @@
 
     <section id="tab-rules" class="tab">
       <div class="card">
-        <h2>Listone Mansioni</h2>
+        <h2>Listone Mansioni e Tipi di Lavoro</h2>
         <div id="rulesTasks"></div>
       </div>
       <div class="card">
-        <h2>Voci Base e Speciali</h2>
+        <h2>Turni Base e Modificatori</h2>
         <div id="rulesMods"></div>
       </div>
     </section>
@@ -394,27 +410,27 @@
         </div>
 
         <div class="card">
-          <h2>Punteggi Base Giornata (Modificabili / Aggiungibili / Eliminabili)</h2>
+          <h2>Step 1 · Turni / Voci Base (Aggiungi, Modifica, Elimina)</h2>
           <div class="row2">
-            <input id="baseItemLabel" type="text" placeholder="Nome voce (es. Turno, Ferie, Riposo)" />
+            <input id="baseItemLabel" type="text" placeholder="Es. 1°turno, 2°turno, 3°turno, 4°turno, Feria" />
             <input id="baseItemPts" type="number" placeholder="Punti base" value="0" />
           </div>
           <div class="row2" style="align-items:center;">
             <select id="baseItemKind">
-              <option value="turno">Comportamento: Turno (mansioni)</option>
-              <option value="ferie">Comportamento: Ferie (donazione)</option>
-              <option value="riposo">Comportamento: Solo base</option>
+              <option value="turno">Turno (passa a Mansione)</option>
+              <option value="ferie">Feria (salta diretto a Step 4)</option>
+              <option value="riposo">Riposo / Escluso (salta a Step 4)</option>
             </select>
             <label class="check" style="margin:0;">
               <input id="baseItemExcludeAvg" type="checkbox" />
               <span>Escludi da media</span>
             </label>
           </div>
-          <button id="btnSaveBaseItem" type="button">Aggiungi Voce Base</button>
-          <button id="btnCancelEditBaseItem" type="button" class="secondary" style="display:none;">Annulla Modifica Base</button>
+          <button id="btnSaveBaseItem" type="button">Aggiungi Turno / Voce Base</button>
+          <button id="btnCancelEditBaseItem" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
           <div id="adminBaseItems" style="margin-top:12px;"></div>
 
-          <h3>Donazione sangue (in Ferie)</h3>
+          <h3>Donazione sangue (in Feria)</h3>
           <div class="row2">
             <input id="bloodPtsInput" type="number" value="2" />
             <button id="btnSaveBloodPts" type="button" class="secondary" style="margin:0;">Salva Donazione</button>
@@ -422,9 +438,57 @@
         </div>
 
         <div class="card">
-          <h2>Bonus / Malus Globali Fissi (validi per tutti)</h2>
+          <h2>Step 2 &amp; 3 · Mansioni e Tipi di Lavoro</h2>
+          <input id="taskName" type="text" placeholder="Nome mansione (es. Stacker, RTG, Ralla, ECH, TT)" />
+          <div class="row2">
+            <input id="taskPts" type="number" placeholder="Punti mansione" value="0" />
+            <label class="check" style="margin:0;">
+              <input id="taskSkipJobs" type="checkbox" />
+              <span>Salta Step 3 (vai a Step 4)</span>
+            </label>
+          </div>
+          <label>Tipi di lavoro sbloccati da questa mansione (separati da virgola)</label>
+          <input id="taskJobsInput" type="text" placeholder="Es. Ferrovia, Nave, Piazzale, Housekeeping, Svuotamento, Verifiche" />
+          <button id="btnAddTask" type="button">Salva Mansione</button>
+          <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
+          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Tipi di Lavoro Base</button>
+          <div id="adminTasks" style="margin-top:12px;"></div>
+
+          <h3>Catalogo Tipi di Lavoro (punti opzionali)</h3>
+          <div class="manual-row">
+            <input id="jobCatalogName" type="text" placeholder="Nome tipo di lavoro" />
+            <input id="jobCatalogPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnSaveJobCatalog" type="button" class="mini-btn">Salva</button>
+          </div>
+          <div id="adminJobsCatalog" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Step 4 · Bonus / Malus Fissi Dedicati per Combinazione</h2>
+          <div class="row2">
+            <div>
+              <label for="comboBaseSelect">Turno / Voce</label>
+              <select id="comboBaseSelect"></select>
+            </div>
+            <div>
+              <label for="comboTaskSelect">Mansione (se Turno)</label>
+              <select id="comboTaskSelect"></select>
+            </div>
+          </div>
+          <label for="comboJobSelect">Tipo di lavoro (se presente)</label>
+          <select id="comboJobSelect"></select>
+          <div class="manual-row" style="margin-top:10px;">
+            <input id="comboModLabel" type="text" placeholder="Nome bonus/malus fisso" />
+            <input id="comboModPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnAddComboMod" type="button" class="mini-btn">Aggiungi</button>
+          </div>
+          <div id="adminComboMods" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Bonus / Malus Generici Fissi (validi per tutti)</h2>
           <div class="manual-row" style="margin-top:8px;">
-            <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly / Cambio TT" />
+            <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly" />
             <input id="globalModPts" type="number" placeholder="+/- pt" value="0" />
             <button id="btnAddGlobalMod" type="button" class="mini-btn">Salva</button>
           </div>
@@ -442,36 +506,11 @@
         </div>
 
         <div class="card">
-          <h2 id="taskFormTitle">Nuova / Modifica Mansione</h2>
-          <input id="taskName" type="text" placeholder="Nome mansione" />
-          <div class="row2">
-            <input id="taskG" type="number" placeholder="Giorno (G)" value="0" />
-            <input id="taskS" type="number" placeholder="Sera (S)" value="0" />
-          </div>
-          <div class="row2">
-            <input id="taskN" type="number" placeholder="Notte (N)" value="0" />
-            <input id="taskFinish" type="number" placeholder="A finire (costante)" value="0" />
-          </div>
-
-          <label>Bonus / Malus fissi della mansione (selezionabili con un tasto in Registra)</label>
-          <div id="taskFixedOptsRows"></div>
-          <button id="btnAddFixedOptRow" type="button" class="secondary" style="margin-top:4px;">+ Aggiungi bonus/malus fisso</button>
-
-          <button id="btnAddTask" type="button">Salva Mansione</button>
-          <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
-          <button id="btnInvertSigns" type="button" class="secondary">Inverti tutti i segni del listone attuale (+/-)</button>
-          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Listone Base Invertito (tosti = malus)</button>
-          <button id="btnClearTasks" type="button" class="danger">Svuota Tutto il Listone Mansioni</button>
-          <div id="adminTasks" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="card">
           <h2>Sicurezza PIN e Database</h2>
           <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
           <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
-          <button id="btnInvertHistorySigns" type="button" class="secondary">Inverti segni Storico già salvato (+/-)</button>
           <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
-          <button id="btnWipeDb" type="button" class="danger">Svuota Listoni + Storico su Firestore</button>
+          <button id="btnWipeDb" type="button" class="danger">Svuota Mansioni + Storico su Firestore</button>
           <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
         </div>
       </div>
@@ -496,38 +535,42 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
-    const BASE_TASKS = [
-      { id: "t_verifiche", name: "Verifiche", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_house", name: "House", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_svuotamento", name: "Svuotamento", G: -3, S: 0, N: -4, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_stk_piazzale", name: "STK Piazzale / Front", G: 2, S: 0, N: 2, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_gomma_piazza", name: "Gomma Piazza", G: -1, S: 2, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_smarcatore", name: "Smarcatore", G: 1, S: -1, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_tt_cambio", name: "TT (con cambio)", G: -1, S: 0, N: -2, finishDelta: 1, hasFinish: true, ttSwap: true, customOptions: [] },
-      { id: "t_stk_ferrovia", name: "STK Ferrovia", G: -2, S: 0, N: -3, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] },
-      { id: "t_lavoretti", name: "Lavoretti (DISP - Fuori)", G: 2, S: 0, N: 3, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_ffss", name: "FFSS - Frigo - Pitstop", G: 3, S: 0, N: 4, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_disp", name: "DISP", G: 4, S: 0, N: 5, finishDelta: 0, hasFinish: false, ttSwap: false, customOptions: [] },
-      { id: "t_stk_rtg_nave", name: "STK / RTG Nave", G: -1, S: 0, N: 1, finishDelta: 2, hasFinish: true, ttSwap: false, customOptions: [] }
+    const DEFAULT_BASE_ITEMS = [
+      { id: "b_t1", label: "1°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t2", label: "2°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t3", label: "3°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t4", label: "4°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_feria", label: "Feria", pts: 4, kind: "ferie", excludeAvg: false }
     ];
 
-    const DEFAULT_BASE_ITEMS = [
-      { id: "b_turno", label: "Turno", pts: 6, kind: "turno", excludeAvg: false },
-      { id: "b_ferie", label: "Ferie", pts: 4, kind: "ferie", excludeAvg: false },
-      { id: "b_riposo", label: "Riposo", pts: 5, kind: "riposo", excludeAvg: true }
+    const DEFAULT_TASKS = [
+      { id: "m_ralla", name: "Ralla", pts: 0, skipJobs: false, jobs: ["Ferrovia", "Nave", "Housekeeping", "Svuotamento", "Verifiche"] },
+      { id: "m_stacker", name: "Stacker", pts: 0, skipJobs: false, jobs: ["Ferrovia", "Nave", "Piazzale", "Housekeeping", "Svuotamento", "Verifiche"] },
+      { id: "m_rtg", name: "RTG", pts: 0, skipJobs: false, jobs: ["Nave", "Piazzale", "Svuotamento"] },
+      { id: "m_tt", name: "TT", pts: 0, skipJobs: true, jobs: [] },
+      { id: "m_ech", name: "ECH", pts: 0, skipJobs: false, jobs: ["Piazzale"] },
+      { id: "m_ffss", name: "FFSS-FRIGO-GATE-PITSTOP", pts: 0, skipJobs: true, jobs: [] }
     ];
+
+    const DEFAULT_JOB_POINTS = {
+      "Ferrovia": 0,
+      "Nave": 0,
+      "Piazzale": 0,
+      "Housekeeping": 0,
+      "Svuotamento": 0,
+      "Verifiche": 0
+    };
 
     const DEFAULT_STATE = {
       adminPin: "123456",
       headerStickerUrl: "",
       baseItems: DEFAULT_BASE_ITEMS,
       bloodDonationPts: 2,
-      ttSwapG: 2,
-      ttSwapS: 0,
-      ttSwapN: 3,
       players: [],
       logs: [],
-      tasks: BASE_TASKS,
+      tasks: DEFAULT_TASKS,
+      jobPoints: DEFAULT_JOB_POINTS,
+      comboMods: {},
       modifiers: []
     };
 
@@ -578,15 +621,19 @@
     let state = structuredClone(DEFAULT_STATE);
     let currentUser = null;
     let isAdmin = false;
-    let selectedBaseId = "b_turno";
-    let manualRows = [{ label: "", pts: 0 }];
-    let editingTaskId = null;
-    let editingFixedOpts = [];
-    let selectedFixedOptIndices = new Set();
+
+    // Stato guidato in "Registra"
+    let selectedBaseId = null;
+    let selectedTaskId = null;
+    let selectedJobName = null;
+    let selectedComboModIds = new Set();
     let selectedGlobalModIds = new Set();
-    let editingGlobalModId = null;
+    let manualRows = [{ label: "", pts: 0 }];
+
+    // Stato form Admin
     let editingBaseItemId = null;
-    let lastRenderedTaskId = null;
+    let editingTaskId = null;
+    let editingGlobalModId = null;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -616,46 +663,18 @@
       });
     }
 
+    async function saveState() { await setDoc(stateRef, state); }
+
     function getBaseItems() {
-      if (Array.isArray(state.baseItems) && state.baseItems.length) {
-        return state.baseItems.map(b => ({
-          id: b.id,
-          label: String(b.label || "").trim() || "Voce",
-          pts: Number(b.pts || 0),
-          kind: b.kind || "turno",
-          excludeAvg: Boolean(b.excludeAvg)
-        }));
-      }
-      return DEFAULT_BASE_ITEMS;
+      return Array.isArray(state.baseItems) && state.baseItems.length ? state.baseItems : DEFAULT_BASE_ITEMS;
     }
 
-    function getActiveBaseItem() {
-      const items = getBaseItems();
-      return items.find(b => b.id === selectedBaseId) || items[0] || DEFAULT_BASE_ITEMS[0];
+    function getTasks() {
+      return Array.isArray(state.tasks) ? state.tasks : [];
     }
 
-    function resetBaseItemForm() {
-      editingBaseItemId = null;
-      el("baseItemLabel").value = "";
-      el("baseItemPts").value = 0;
-      el("baseItemKind").value = "turno";
-      el("baseItemExcludeAvg").checked = false;
-      el("btnSaveBaseItem").textContent = "Aggiungi Voce Base";
-      el("btnCancelEditBaseItem").style.display = "none";
-    }
-    el("btnCancelEditBaseItem").onclick = resetBaseItemForm;
-
-    function getTaskFixedOptions(task) {
-      if (!task) return [];
-      if (Array.isArray(task.customOptions) && task.customOptions.length) {
-        return task.customOptions
-          .map(o => ({ label: String(o.label || "").trim(), pts: Number(o.pts || 0) }))
-          .filter(o => o.label && o.pts !== 0);
-      }
-      if (task.customOptLabel && Number(task.customOptPts || 0) !== 0) {
-        return [{ label: String(task.customOptLabel).trim(), pts: Number(task.customOptPts || 0) }];
-      }
-      return [];
+    function getJobPointsMap() {
+      return (state.jobPoints && typeof state.jobPoints === "object") ? state.jobPoints : {};
     }
 
     function getGlobalModifiers() {
@@ -664,65 +683,16 @@
         .filter(m => m.id && m.label && m.pts !== 0);
     }
 
-    function resetGlobalModForm() {
-      editingGlobalModId = null;
-      el("globalModLabel").value = "";
-      el("globalModPts").value = 0;
-      el("btnAddGlobalMod").textContent = "Salva";
-      el("btnCancelEditGlobalMod").style.display = "none";
+    function makeComboKey(baseId, taskId = "", jobName = "") {
+      return `${baseId || ""}||${taskId || ""}||${jobName || ""}`;
     }
-    el("btnCancelEditGlobalMod").onclick = resetGlobalModForm;
 
-    function renderTaskFixedOptRows() {
-      const wrap = el("taskFixedOptsRows");
-      if (!editingFixedOpts.length) {
-        wrap.innerHTML = `<div class="muted">Nessun bonus/malus fisso per questa mansione.</div>`;
-        return;
-      }
-      wrap.innerHTML = editingFixedOpts.map((opt, idx) => `
-        <div class="manual-row">
-          <input type="text" class="fo-label" data-idx="${idx}" placeholder="Nome (es. Ritardo / Assist)" value="${String(opt.label || "").replace(/"/g, "&quot;")}" />
-          <input type="number" class="fo-pts" data-idx="${idx}" placeholder="+/- pt" value="${Number(opt.pts || 0)}" />
-          <button type="button" class="danger mini-btn fo-del" data-idx="${idx}">✕</button>
-        </div>
-      `).join("");
-      wrap.querySelectorAll(".fo-label").forEach(inp => inp.addEventListener("input", () => { editingFixedOpts[Number(inp.dataset.idx)].label = inp.value; }));
-      wrap.querySelectorAll(".fo-pts").forEach(inp => inp.addEventListener("input", () => { editingFixedOpts[Number(inp.dataset.idx)].pts = Number(inp.value || 0); }));
-      wrap.querySelectorAll(".fo-del").forEach(btn => btn.onclick = () => { editingFixedOpts.splice(Number(btn.dataset.idx), 1); renderTaskFixedOptRows(); });
+    function getComboMods(baseId, taskId = "", jobName = "") {
+      const map = (state.comboMods && typeof state.comboMods === "object") ? state.comboMods : {};
+      const key = makeComboKey(baseId, taskId, jobName);
+      const list = Array.isArray(map[key]) ? map[key] : [];
+      return list.filter(m => m && m.label && Number(m.pts || 0) !== 0);
     }
-    el("btnAddFixedOptRow").onclick = () => { editingFixedOpts.push({ label: "", pts: 0 }); renderTaskFixedOptRows(); };
-
-    function resetTaskForm() {
-      editingTaskId = null;
-      editingFixedOpts = [];
-      el("taskFormTitle").textContent = "Nuova / Modifica Mansione";
-      el("taskName").value = "";
-      el("taskG").value = 0; el("taskS").value = 0; el("taskN").value = 0; el("taskFinish").value = 0;
-      el("btnAddTask").textContent = "Salva Mansione";
-      el("btnCancelEditTask").style.display = "none";
-      renderTaskFixedOptRows();
-    }
-    el("btnCancelEditTask").onclick = resetTaskForm;
-
-    function renderManualRows() {
-      const wrap = el("manualModsList");
-      wrap.innerHTML = manualRows.map((r, idx) => `
-        <div class="manual-row">
-          <input type="text" class="mm-label" data-idx="${idx}" placeholder="Motivo (es. Ritardo / Assist)" value="${r.label.replace(/"/g, "&quot;")}" />
-          <input type="number" class="mm-pts" data-idx="${idx}" placeholder="+/- pt" value="${r.pts}" />
-          <button type="button" class="danger mini-btn mm-del" data-idx="${idx}" ${manualRows.length === 1 ? "disabled" : ""}>✕</button>
-        </div>
-      `).join("");
-      wrap.querySelectorAll(".mm-label").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].label = inp.value; }));
-      wrap.querySelectorAll(".mm-pts").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].pts = Number(inp.value || 0); calcPreview(); }));
-      wrap.querySelectorAll(".mm-del").forEach(btn => btn.onclick = () => {
-        const i = Number(btn.dataset.idx);
-        if (manualRows.length > 1) { manualRows.splice(i, 1); renderManualRows(); calcPreview(); }
-      });
-    }
-    el("btnAddManualRow").onclick = () => { manualRows.push({ label: "", pts: 0 }); renderManualRows(); };
-
-    async function saveState() { await setDoc(stateRef, state); }
 
     function getMyPlayer() {
       if (!currentUser) return null;
@@ -743,13 +713,6 @@
       if (!currentUser) return false;
       const isOwner = Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
       return isOwner && isWithin48Hours(logItem);
-    }
-
-    function getTtSwapDelta(shift) {
-      if (shift === "G") return Number(state.ttSwapG ?? 2);
-      if (shift === "S") return Number(state.ttSwapS ?? 0);
-      if (shift === "N") return Number(state.ttSwapN ?? 3);
-      return 0;
     }
 
     function extractDayKey(logItem) {
@@ -796,126 +759,257 @@
         .filter(r => r.pts !== 0);
     }
 
-    function renderModeGrid() {
-      const items = getBaseItems();
-      if (!items.some(b => b.id === selectedBaseId)) selectedBaseId = items[0]?.id || "b_turno";
-      el("modeGrid").innerHTML = items.map(b => `
-        <button type="button" class="mode-btn ${b.id === selectedBaseId ? "active" : ""}" data-base-id="${b.id}">
-          ${b.label} (${b.pts >= 0 ? "+" : ""}${b.pts})
-        </button>
+    function renderManualRows() {
+      const wrap = el("manualModsList");
+      wrap.innerHTML = manualRows.map((r, idx) => `
+        <div class="manual-row">
+          <input type="text" class="mm-label" data-idx="${idx}" placeholder="Motivo (es. Ritardo / Assist)" value="${String(r.label || "").replace(/"/g, "&quot;")}" />
+          <input type="number" class="mm-pts" data-idx="${idx}" placeholder="+/- pt" value="${Number(r.pts || 0)}" />
+          <button type="button" class="danger mini-btn mm-del" data-idx="${idx}" ${manualRows.length === 1 ? "disabled" : ""}>✕</button>
+        </div>
       `).join("");
-      el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
-        btn.onclick = () => { selectedBaseId = btn.dataset.baseId; renderModeGrid(); calcPreview(); };
+      wrap.querySelectorAll(".mm-label").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].label = inp.value; }));
+      wrap.querySelectorAll(".mm-pts").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].pts = Number(inp.value || 0); calcPreview(); }));
+      wrap.querySelectorAll(".mm-del").forEach(btn => btn.onclick = () => {
+        const i = Number(btn.dataset.idx);
+        if (manualRows.length > 1) { manualRows.splice(i, 1); renderManualRows(); calcPreview(); }
       });
     }
+    el("btnAddManualRow").onclick = () => { manualRows.push({ label: "", pts: 0 }); renderManualRows(); };
 
-    function renderFixedOptsButtons(task) {
-      const opts = getTaskFixedOptions(task);
-      const wrap = el("fixedOptsWrap");
-      const box = el("fixedOptsButtons");
-      if (!opts.length) { wrap.style.display = "none"; box.innerHTML = ""; selectedFixedOptIndices.clear(); return; }
-      wrap.style.display = "block";
-      box.innerHTML = opts.map((opt, idx) => {
-        const active = selectedFixedOptIndices.has(idx);
-        return `<button type="button" class="fixed-opt-btn ${opt.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-opt-idx="${idx}">${opt.label} (${opt.pts >= 0 ? "+" : ""}${opt.pts})</button>`;
-      }).join("");
-      box.querySelectorAll("[data-opt-idx]").forEach(btn => btn.onclick = () => {
-        const idx = Number(btn.dataset.optIdx);
-        if (selectedFixedOptIndices.has(idx)) selectedFixedOptIndices.delete(idx); else selectedFixedOptIndices.add(idx);
-        renderFixedOptsButtons(task); calcPreview();
-      });
+    function resetStepFlow() {
+      selectedBaseId = null;
+      selectedTaskId = null;
+      selectedJobName = null;
+      selectedComboModIds.clear();
+      selectedGlobalModIds.clear();
+      el("logBloodDonation").checked = false;
+      manualRows = [{ label: "", pts: 0 }];
+      renderManualRows();
     }
 
-    function renderGlobalModsButtons() {
-      const baseItem = getActiveBaseItem();
-      const mods = getGlobalModifiers();
-      const wrap = el("globalModsWrap");
-      const box = el("globalModsButtons");
-      if (!mods.length || baseItem.kind === "riposo") { wrap.style.display = "none"; box.innerHTML = ""; return; }
-      wrap.style.display = "block";
-      box.innerHTML = mods.map(m => {
-        const active = selectedGlobalModIds.has(m.id);
-        return `<button type="button" class="fixed-opt-btn ${m.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-gmod-id="${m.id}">${m.label} (${m.pts >= 0 ? "+" : ""}${m.pts})</button>`;
-      }).join("");
-      box.querySelectorAll("[data-gmod-id]").forEach(btn => btn.onclick = () => {
-        const id = btn.dataset.gmodId;
-        if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id);
-        renderGlobalModsButtons(); calcPreview();
-      });
+    function computeFlow() {
+      const baseItems = getBaseItems();
+      const baseItem = baseItems.find(b => b.id === selectedBaseId) || null;
+      if (!baseItem) {
+        return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
+      }
+
+      const isTurno = baseItem.kind === "turno";
+      if (!isTurno) {
+        // Feria o Riposo: salta direttamente allo Step 4
+        const bloodPts = Number(state.bloodDonationPts ?? 2);
+        const bloodActive = baseItem.kind === "ferie" && el("logBloodDonation").checked;
+        const comboList = getComboMods(baseItem.id, "", "");
+        const chosenCombo = comboList.filter(m => selectedComboModIds.has(m.id));
+        const globalList = getGlobalModifiers();
+        const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
+        const manualList = getManualModsList();
+
+        const total =
+          Number(baseItem.pts || 0) +
+          (bloodActive ? bloodPts : 0) +
+          chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
+          chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
+          manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+
+        return {
+          ready: true,
+          showStep2: false,
+          showStep3: false,
+          showStep4: true,
+          baseItem,
+          task: null,
+          jobName: "",
+          comboList,
+          chosenCombo,
+          chosenGlobal,
+          manualList,
+          bloodActive,
+          bloodPts,
+          total,
+          comboLabel: baseItem.label
+        };
+      }
+
+      // Turno: richiede Step 2 (Mansione)
+      const tasks = getTasks();
+      const task = tasks.find(t => t.id === selectedTaskId) || null;
+      if (!task) {
+        return { ready: false, showStep2: true, showStep3: false, showStep4: false, baseItem, total: 0 };
+      }
+
+      const jobs = Array.isArray(task.jobs) ? task.jobs.filter(Boolean) : [];
+      const skipJobs = Boolean(task.skipJobs) || jobs.length === 0;
+      if (!skipJobs && !selectedJobName) {
+        return { ready: false, showStep2: true, showStep3: true, showStep4: false, baseItem, task, jobs, total: 0 };
+      }
+
+      const jobName = skipJobs ? "" : selectedJobName;
+      const jobPtsMap = getJobPointsMap();
+      const jobPts = jobName ? Number(jobPtsMap[jobName] || 0) : 0;
+
+      const comboList = getComboMods(baseItem.id, task.id, jobName);
+      const chosenCombo = comboList.filter(m => selectedComboModIds.has(m.id));
+      const globalList = getGlobalModifiers();
+      const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
+      const manualList = getManualModsList();
+
+      const total =
+        Number(baseItem.pts || 0) +
+        Number(task.pts || 0) +
+        jobPts +
+        chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
+        chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
+        manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+
+      return {
+        ready: true,
+        showStep2: true,
+        showStep3: !skipJobs,
+        showStep4: true,
+        baseItem,
+        task,
+        jobs,
+        jobName,
+        jobPts,
+        comboList,
+        chosenCombo,
+        chosenGlobal,
+        manualList,
+        bloodActive: false,
+        bloodPts: 0,
+        total,
+        comboLabel: `${baseItem.label} · ${task.name}${jobName ? ` · ${jobName}` : ""}`
+      };
     }
 
     function calcPreview() {
-      const baseItem = getActiveBaseItem();
-      const basePts = Number(baseItem.pts || 0);
+      const flow = computeFlow();
+      el("step2Box").style.display = flow.showStep2 ? "block" : "none";
+      el("step3Box").style.display = flow.showStep3 ? "block" : "none";
+      el("step4Box").style.display = flow.showStep4 ? "block" : "none";
+
+      if (!flow.showStep4) return flow;
+
+      const isFerie = flow.baseItem?.kind === "ferie";
+      const isRiposo = flow.baseItem?.kind === "riposo";
       const bloodPts = Number(state.bloodDonationPts ?? 2);
+
+      el("ferieSection").style.display = isFerie ? "block" : "none";
       el("bloodDonationLabel").textContent = `Donazione sangue (${bloodPts >= 0 ? "+" : ""}${bloodPts})`;
+      el("riposoSection").style.display = isRiposo ? "block" : "none";
+      if (isRiposo) {
+        el("riposoInfoText").textContent = `${flow.baseItem.label}: voce esclusa dalla media giornaliera.`;
+      }
+      el("step4ComboLabel").textContent = flow.comboLabel || "";
 
-      if (baseItem.kind === "riposo") {
-        el("turnoSection").style.display = "none"; el("ferieSection").style.display = "none";
-        el("riposoSection").style.display = "block"; el("globalModsWrap").style.display = "none"; el("manualModsSection").style.display = "none";
-        el("riposoInfoText").textContent = `${baseItem.label}: ${basePts >= 0 ? "+" : ""}${basePts} pt${baseItem.excludeAvg ? " · Escluso dalla media giornaliera" : ""}.`;
-        el("logPreview").textContent = `Totale: ${basePts >= 0 ? "+" : ""}${basePts} pt`;
-        el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}`;
-        return { baseItem, baseMode: baseItem.kind, shift: "-", task: null, finishActive: false, ttPts: 0, selectedFixedOpts: [], selectedGlobalMods: [], bloodDonation: false, manualMods: [], total: basePts };
+      // Bonus/Malus fissi dedicati alla combinazione
+      const comboWrap = el("comboModsWrap");
+      const comboBox = el("comboModsButtons");
+      if (flow.comboList && flow.comboList.length) {
+        comboWrap.style.display = "block";
+        comboBox.innerHTML = flow.comboList.map(m => {
+          const active = selectedComboModIds.has(m.id);
+          return `<button type="button" class="fixed-opt-btn ${Number(m.pts) < 0 ? "neg" : ""} ${active ? "active" : ""}" data-cmod-id="${m.id}">${m.label} (${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)})</button>`;
+        }).join("");
+        comboBox.querySelectorAll("[data-cmod-id]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.cmodId;
+            if (selectedComboModIds.has(id)) selectedComboModIds.delete(id); else selectedComboModIds.add(id);
+            calcPreview();
+          };
+        });
+      } else {
+        comboWrap.style.display = "none";
+        comboBox.innerHTML = "";
       }
 
-      el("riposoSection").style.display = "none"; el("manualModsSection").style.display = "block";
-      renderGlobalModsButtons();
-      const globalMods = getGlobalModifiers();
-      const selectedGlobalMods = globalMods.filter(m => selectedGlobalModIds.has(m.id));
-      const globalModsSum = selectedGlobalMods.reduce((acc, m) => acc + Number(m.pts || 0), 0);
-      const globalTxt = selectedGlobalMods.map(m => `${m.label} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ");
-      const manualMods = getManualModsList();
-      const manualSum = manualMods.reduce((acc, m) => acc + m.pts, 0);
-      const manualTxt = manualMods.map(m => `${m.label || "Manuale"} ${m.pts >= 0 ? "+" : ""}${m.pts}`).join(", ");
-
-      if (baseItem.kind === "ferie") {
-        el("turnoSection").style.display = "none"; el("ferieSection").style.display = "block";
-        const bloodDonation = el("logBloodDonation").checked;
-        const bloodDelta = bloodDonation ? bloodPts : 0;
-        const total = basePts + bloodDelta + globalModsSum + manualSum;
-        el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
-        el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
-          (bloodDonation ? ` · Donazione sangue ${bloodDelta >= 0 ? "+" : ""}${bloodDelta}` : "") +
-          (selectedGlobalMods.length ? ` · ${globalTxt}` : "") + (manualMods.length ? ` · ${manualTxt}` : "");
-        return { baseItem, baseMode: baseItem.kind, shift: "-", task: null, finishActive: false, ttPts: 0, selectedFixedOpts: [], selectedGlobalMods, bloodDonation, manualMods, total };
+      // Bonus/Malus generici fissi
+      const globalList = getGlobalModifiers();
+      const globalWrap = el("globalModsWrap");
+      const globalBox = el("globalModsButtons");
+      if (globalList.length && !isRiposo) {
+        globalWrap.style.display = "block";
+        globalBox.innerHTML = globalList.map(m => {
+          const active = selectedGlobalModIds.has(m.id);
+          return `<button type="button" class="fixed-opt-btn ${m.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-gmod-id="${m.id}">${m.label} (${m.pts >= 0 ? "+" : ""}${m.pts})</button>`;
+        }).join("");
+        globalBox.querySelectorAll("[data-gmod-id]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.gmodId;
+            if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id);
+            calcPreview();
+          };
+        });
+      } else {
+        globalWrap.style.display = "none";
+        globalBox.innerHTML = "";
       }
 
-      el("turnoSection").style.display = "block"; el("ferieSection").style.display = "none";
-      const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
-      if ((task ? task.id : null) !== lastRenderedTaskId) {
-        lastRenderedTaskId = task ? task.id : null; selectedFixedOptIndices.clear(); renderFixedOptsButtons(task);
-      }
-      const shift = el("logShift").value || "G";
-      const hasFinish = Boolean(task?.hasFinish ?? (Number(task?.finishDelta || 0) !== 0));
-      el("finishWrap").style.display = hasFinish ? "flex" : "none";
-      if (!hasFinish) el("logFinish").checked = false;
-      const finishDelta = Number(task?.finishDelta || 0);
-      el("finishLabel").textContent = `A finire (${finishDelta >= 0 ? "+" : ""}${finishDelta})`;
+      el("manualModsSection").style.display = isRiposo ? "none" : "block";
 
-      const isTt = Boolean(task?.ttSwap);
-      el("ttSwapWrap").style.display = isTt ? "flex" : "none";
-      if (!isTt) el("logTtSwap").checked = false;
-      const swapDelta = isTt ? getTtSwapDelta(shift) : 0;
-      el("ttSwapLabel").textContent = `Con cambio TT (${swapDelta >= 0 ? "+" : ""}${swapDelta} su ${shift})`;
+      const parts = [];
+      if (flow.baseItem) parts.push(`${flow.baseItem.label} ${Number(flow.baseItem.pts) >= 0 ? "+" : ""}${Number(flow.baseItem.pts)}`);
+      if (flow.task && Number(flow.task.pts || 0) !== 0) parts.push(`${flow.task.name} ${Number(flow.task.pts) >= 0 ? "+" : ""}${Number(flow.task.pts)}`);
+      if (flow.jobName && Number(flow.jobPts || 0) !== 0) parts.push(`${flow.jobName} ${Number(flow.jobPts) >= 0 ? "+" : ""}${Number(flow.jobPts)}`);
+      if (flow.bloodActive) parts.push(`Donazione sangue ${bloodPts >= 0 ? "+" : ""}${bloodPts}`);
+      (flow.chosenCombo || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
+      (flow.chosenGlobal || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
+      (flow.manualList || []).forEach(m => parts.push(`${m.label || "Manuale"} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
 
-      const allFixedOpts = getTaskFixedOptions(task);
-      const selectedFixedOpts = [...selectedFixedOptIndices].filter(i => allFixedOpts[i]).map(i => allFixedOpts[i]);
-      const fixedOptsSum = selectedFixedOpts.reduce((acc, o) => acc + Number(o.pts || 0), 0);
-      const taskBase = Number(task?.[shift] || 0);
-      const finishActive = hasFinish && el("logFinish").checked;
-      const finishPts = finishActive ? finishDelta : 0;
-      const ttPts = (isTt && el("logTtSwap").checked) ? swapDelta : 0;
-      const total = basePts + taskBase + finishPts + ttPts + fixedOptsSum + globalModsSum + manualSum;
-      const fixedTxt = selectedFixedOpts.map(o => `${o.label} ${o.pts >= 0 ? "+" : ""}${o.pts}`).join(", ");
-      el("logPreview").textContent = `Totale: ${total >= 0 ? "+" : ""}${total} pt`;
-      el("logBreakdown").textContent = `${baseItem.label} ${basePts >= 0 ? "+" : ""}${basePts}` +
-        (task ? ` · ${task.name} (${shift}) ${taskBase >= 0 ? "+" : ""}${taskBase}` : "") +
-        (finishActive ? ` · A finire ${finishPts >= 0 ? "+" : ""}${finishPts}` : "") +
-        (ttPts ? ` · Cambio TT ${ttPts >= 0 ? "+" : ""}${ttPts}` : "") +
-        (selectedFixedOpts.length ? ` · ${fixedTxt}` : "") +
-        (selectedGlobalMods.length ? ` · ${globalTxt}` : "") + (manualMods.length ? ` · ${manualTxt}` : "");
-      return { baseItem, baseMode: baseItem.kind, shift, task, finishActive, ttPts, selectedFixedOpts, selectedGlobalMods, bloodDonation: false, manualMods, total };
+      el("logPreview").textContent = `Totale: ${flow.total >= 0 ? "+" : ""}${flow.total} pt`;
+      el("logBreakdown").textContent = parts.join(" · ");
+      return flow;
+    }
+
+    function renderLogWizard() {
+      const baseItems = getBaseItems();
+      el("modeGrid").innerHTML = baseItems.map(b => `
+        <button type="button" class="choice-btn ${b.id === selectedBaseId ? "active" : ""}" data-base-id="${b.id}">
+          ${b.label} (${Number(b.pts) >= 0 ? "+" : ""}${Number(b.pts)})
+        </button>
+      `).join("");
+      el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
+        btn.onclick = () => {
+          selectedBaseId = btn.dataset.baseId;
+          selectedTaskId = null;
+          selectedJobName = null;
+          selectedComboModIds.clear();
+          el("logBloodDonation").checked = false;
+          renderLogWizard();
+        };
+      });
+
+      const tasks = getTasks();
+      el("taskGrid").innerHTML = tasks.length
+        ? tasks.map(t => `<button type="button" class="choice-btn ${t.id === selectedTaskId ? "active" : ""}" data-task-id="${t.id}">${t.name}</button>`).join("")
+        : `<div class="muted">Nessuna mansione configurata dall'Admin.</div>`;
+      el("taskGrid").querySelectorAll("[data-task-id]").forEach(btn => {
+        btn.onclick = () => {
+          selectedTaskId = btn.dataset.taskId;
+          selectedJobName = null;
+          selectedComboModIds.clear();
+          renderLogWizard();
+        };
+      });
+
+      const activeTask = tasks.find(t => t.id === selectedTaskId) || null;
+      const jobs = activeTask && Array.isArray(activeTask.jobs) ? activeTask.jobs.filter(Boolean) : [];
+      el("step3Note").textContent = activeTask ? `Per ${activeTask.name}` : "Dipende dalla mansione";
+      el("jobGrid").innerHTML = jobs.map(j => `
+        <button type="button" class="choice-btn ${j === selectedJobName ? "active" : ""}" data-job-name="${j}">${j}</button>
+      `).join("");
+      el("jobGrid").querySelectorAll("[data-job-name]").forEach(btn => {
+        btn.onclick = () => {
+          selectedJobName = btn.dataset.jobName;
+          selectedComboModIds.clear();
+          calcPreview();
+          renderLogWizard();
+        };
+      });
+
+      calcPreview();
     }
 
     function renderCalendarCard(cardEl, players, logs) {
@@ -970,7 +1064,7 @@
         ${dayLogs.length ? dayLogs.map(l => {
           const canMod = canModifyLog(l);
           const ageTxt = l.createdAtMs ? `${Math.floor((Date.now() - l.createdAtMs) / 3600000)}h fa` : "storico";
-          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.taskName || "Turno"} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
+          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
         }).join("") : `<div class="muted">Nessuna registrazione in questa data.</div>`}
       `;
 
@@ -1022,14 +1116,44 @@
       }).join("");
     }
 
-    function flipAllHistorySigns() {
-      const flip = (n) => (Number(n || 0) === 0 ? 0 : -Number(n));
-      state.logs = (state.logs || []).map(l => ({
-        ...l, points: flip(l.points),
-        fixedOpts: Array.isArray(l.fixedOpts) ? l.fixedOpts.map(o => ({ ...o, pts: flip(o.pts) })) : [],
-        globalMods: Array.isArray(l.globalMods) ? l.globalMods.map(m => ({ ...m, pts: flip(m.pts) })) : [],
-        manualMods: Array.isArray(l.manualMods) ? l.manualMods.map(m => ({ ...m, pts: flip(m.pts) })) : []
-      }));
+    function renderAdminComboSelectors() {
+      const baseItems = getBaseItems();
+      const tasks = getTasks();
+
+      const prevBase = el("comboBaseSelect").value;
+      el("comboBaseSelect").innerHTML = baseItems.map(b => `<option value="${b.id}">${b.label}</option>`).join("");
+      if (baseItems.some(b => b.id === prevBase)) el("comboBaseSelect").value = prevBase;
+
+      const activeBase = baseItems.find(b => b.id === el("comboBaseSelect").value) || baseItems[0];
+      const isTurno = activeBase?.kind === "turno";
+
+      const prevTask = el("comboTaskSelect").value;
+      el("comboTaskSelect").innerHTML = `<option value="">— Nessuna (Feria/Base) —</option>` + tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      if (isTurno && tasks.some(t => t.id === prevTask)) el("comboTaskSelect").value = prevTask;
+      else if (!isTurno) el("comboTaskSelect").value = "";
+      el("comboTaskSelect").disabled = !isTurno;
+
+      const activeTask = tasks.find(t => t.id === el("comboTaskSelect").value) || null;
+      const jobs = activeTask && Array.isArray(activeTask.jobs) ? activeTask.jobs : [];
+      const prevJob = el("comboJobSelect").value;
+      el("comboJobSelect").innerHTML = `<option value="">— Nessun tipo di lavoro —</option>` + jobs.map(j => `<option value="${j}">${j}</option>`).join("");
+      if (jobs.includes(prevJob)) el("comboJobSelect").value = prevJob;
+      else el("comboJobSelect").value = "";
+
+      const key = makeComboKey(activeBase?.id || "", activeTask?.id || "", el("comboJobSelect").value || "");
+      const list = getComboMods(activeBase?.id || "", activeTask?.id || "", el("comboJobSelect").value || "");
+      el("adminComboMods").innerHTML = list.length
+        ? list.map(m => `<div class="list-item"><span><strong>${m.label}</strong> (${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)} pt)</span><button type="button" class="danger mini-btn" data-del-cmod="${m.id}" data-ckey="${key}">Elimina</button></div>`).join("")
+        : `<div class="muted">Nessun bonus/malus fisso per questa combinazione.</div>`;
+
+      el("adminComboMods").querySelectorAll("[data-del-cmod]").forEach(btn => {
+        btn.onclick = async () => {
+          const k = btn.dataset.ckey;
+          const cur = Array.isArray(state.comboMods?.[k]) ? state.comboMods[k] : [];
+          state.comboMods = { ...(state.comboMods || {}), [k]: cur.filter(x => x.id !== btn.dataset.delCmod) };
+          await saveState();
+        };
+      });
     }
 
     function render() {
@@ -1045,13 +1169,13 @@
       el("btnGoogleLogin").style.display = currentUser ? "none" : "inline-block";
       el("btnGoogleLogout").style.display = currentUser ? "inline-block" : "none";
 
-      renderModeGrid();
       el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
 
       const baseItems = getBaseItems();
       const players = state.players || [];
       const logs = state.logs || [];
-      const tasks = state.tasks || [];
+      const tasks = getTasks();
+      const jobPtsMap = getJobPointsMap();
       const globalMods = getGlobalModifiers();
       const myPlayer = getMyPlayer();
 
@@ -1061,7 +1185,10 @@
           ? `<div class="player-row"><div class="avatar">${myPlayer.avatarUrl ? `<img src="${myPlayer.avatarUrl}" alt="" />` : myPlayer.name.slice(0, 2).toUpperCase()}</div><div>Giocatore collegato: <strong>${myPlayer.name}</strong></div></div>`
           : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
       el("createPlayerRow").style.display = (!currentUser || myPlayer) ? "none" : "grid";
-      el("myAvatarControls").style.display = (currentUser && myPlayer) ? "flex" : "none";
+      el("myProfileEditBox").style.display = (currentUser && myPlayer) ? "block" : "none";
+      if (myPlayer && document.activeElement !== el("myRenameInput")) {
+        el("myRenameInput").value = myPlayer.name;
+      }
 
       el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
       if (isAdmin) {
@@ -1089,19 +1216,12 @@
         return `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
       }).join("") : `<div class="muted">Nessun giocatore.</div>`;
 
-      const prevTask = el("logTask").value;
-      el("logTask").innerHTML = tasks.length ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("") : `<option value="">Nessuna mansione</option>`;
-      if (tasks.some(t => t.id === prevTask)) el("logTask").value = prevTask;
-      const activeTask = tasks.find(t => t.id === el("logTask").value) || null;
-      lastRenderedTaskId = activeTask ? activeTask.id : null;
-      renderFixedOptsButtons(activeTask);
-      calcPreview();
+      renderLogWizard();
 
       el("historyList").innerHTML = logs.length ? [...logs].reverse().map(l => {
-        const tag = l.baseLabel || l.taskName || "Turno";
         const dk = extractDayKey(l);
         const canMod = canModifyLog(l);
-        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${tag}${l.baseMode === "turno" ? ` · ${l.taskName || ""} (${l.shift})` : ""}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">48h</span>`}</div></div>`;
+        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">48h</span>`}</div></div>`;
       }).join("") : `<div class="muted">Nessuna registrazione.</div>`;
       bindDeleteLogButtons(el("historyList"));
 
@@ -1109,63 +1229,123 @@
       renderCalendarCard(calRank, players, logs);
       renderCalendarCard(calLog, players, logs);
 
-      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong></div><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div></div>`).join("") : `<div class="muted">Listone vuoto.</div>`;
+      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `
+        <div class="list-item">
+          <div><strong>${t.name}</strong> (${Number(t.pts || 0) >= 0 ? "+" : ""}${Number(t.pts || 0)} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Tipi: ${(t.jobs || []).join(", ") || "—"}`}</div></div>
+        </div>
+      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+
       const bloodPts = Number(state.bloodDonationPts ?? 2);
       el("rulesMods").innerHTML = `
-        ${baseItems.map(b => `<div class="list-item"><div>${b.label} (base${b.excludeAvg ? ", escluso media" : ""})</div><div class="pts ${b.pts < 0 ? "neg" : ""}">${b.pts >= 0 ? "+" : ""}${b.pts}</div></div>`).join("")}
-        <div class="list-item"><div>Donazione sangue (in Ferie)</div><div class="pts ${bloodPts < 0 ? "neg" : ""}">${bloodPts >= 0 ? "+" : ""}${bloodPts}</div></div>
+        ${baseItems.map(b => `<div class="list-item"><div>${b.label} (${b.kind}${b.excludeAvg ? ", escluso media" : ""})</div><div class="pts ${b.pts < 0 ? "neg" : ""}">${b.pts >= 0 ? "+" : ""}${b.pts}</div></div>`).join("")}
+        <div class="list-item"><div>Donazione sangue (in Feria)</div><div class="pts ${bloodPts < 0 ? "neg" : ""}">${bloodPts >= 0 ? "+" : ""}${bloodPts}</div></div>
         ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
       `;
 
-      el("adminBaseItems").innerHTML = baseItems.map(b => `<div class="list-item"><div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button></div></div>`).join("");
-      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `<div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
-      el("adminPlayers").innerHTML = players.map(p => `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>`).join("");
-      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong><div class="muted">G ${t.G} · S ${t.S} · N ${t.N} · Fin ${t.finishDelta ?? 0}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessuna mansione presente.</div>`;
+      // Admin liste
+      el("adminBaseItems").innerHTML = baseItems.map(b => `
+        <div class="list-item">
+          <div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button>
+            <button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button>
+          </div>
+        </div>
+      `).join("");
 
+      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `
+        <div class="list-item">
+          <div><strong>${t.name}</strong> (${Number(t.pts || 0) >= 0 ? "+" : ""}${Number(t.pts || 0)} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Tipi: ${(t.jobs || []).join(", ") || "—"}`}</div></div>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button>
+            <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
+          </div>
+        </div>
+      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+
+      const jobKeys = Object.keys(jobPtsMap);
+      el("adminJobsCatalog").innerHTML = jobKeys.length ? jobKeys.map(k => `
+        <div class="list-item"><span><strong>${k}</strong> (${Number(jobPtsMap[k]) >= 0 ? "+" : ""}${Number(jobPtsMap[k])} pt)</span><button type="button" class="danger mini-btn" data-del-job="${k}">Elimina</button></div>
+      `).join("") : `<div class="muted">Nessun tipo di lavoro nel catalogo.</div>`;
+
+      renderAdminComboSelectors();
+
+      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `
+        <div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>
+      `).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
+
+      el("adminPlayers").innerHTML = players.map(p => `
+        <div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>
+      `).join("");
+
+      // Bind Admin
       document.querySelectorAll("[data-edit-base]").forEach(btn => btn.onclick = () => {
-        const b = getBaseItems().find(x => x.id === btn.dataset.editBase); if (!b) return;
-        editingBaseItemId = b.id; el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = b.excludeAvg;
-        el("btnSaveBaseItem").textContent = "Aggiorna Voce Base"; el("btnCancelEditBaseItem").style.display = "block";
+        const b = baseItems.find(x => x.id === btn.dataset.editBase); if (!b) return;
+        editingBaseItemId = b.id;
+        el("baseItemLabel").value = b.label;
+        el("baseItemPts").value = b.pts;
+        el("baseItemKind").value = b.kind;
+        el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
+        el("btnSaveBaseItem").textContent = "Aggiorna Turno / Voce Base";
+        el("btnCancelEditBaseItem").style.display = "block";
       });
       document.querySelectorAll("[data-del-base]").forEach(btn => btn.onclick = async () => {
-        const cur = getBaseItems(); if (cur.length <= 1) return alert("Deve restare almeno una voce base.");
-        state.baseItems = cur.filter(x => x.id !== btn.dataset.delBase);
-        if (editingBaseItemId === btn.dataset.delBase) resetBaseItemForm();
+        if (baseItems.length <= 1) return alert("Deve restare almeno un turno/voce base.");
+        state.baseItems = baseItems.filter(x => x.id !== btn.dataset.delBase);
+        if (selectedBaseId === btn.dataset.delBase) selectedBaseId = null;
+        await saveState();
+      });
+      document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
+        const t = tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
+        editingTaskId = t.id;
+        el("taskName").value = t.name;
+        el("taskPts").value = Number(t.pts || 0);
+        el("taskSkipJobs").checked = Boolean(t.skipJobs);
+        el("taskJobsInput").value = (t.jobs || []).join(", ");
+        el("btnAddTask").textContent = "Aggiorna Mansione";
+        el("btnCancelEditTask").style.display = "block";
+      });
+      document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
+        state.tasks = tasks.filter(x => x.id !== btn.dataset.delTask);
+        if (selectedTaskId === btn.dataset.delTask) selectedTaskId = null;
+        await saveState();
+      });
+      document.querySelectorAll("[data-del-job]").forEach(btn => btn.onclick = async () => {
+        const copy = { ...(state.jobPoints || {}) };
+        delete copy[btn.dataset.delJob];
+        state.jobPoints = copy;
         await saveState();
       });
       document.querySelectorAll("[data-edit-gmod]").forEach(btn => btn.onclick = () => {
         const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod); if (!m) return;
-        editingGlobalModId = m.id; el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
-        el("btnAddGlobalMod").textContent = "Aggiorna"; el("btnCancelEditGlobalMod").style.display = "block";
+        editingGlobalModId = m.id;
+        el("globalModLabel").value = m.label;
+        el("globalModPts").value = Number(m.pts || 0);
+        el("btnAddGlobalMod").textContent = "Aggiorna";
+        el("btnCancelEditGlobalMod").style.display = "block";
       });
       document.querySelectorAll("[data-del-gmod]").forEach(btn => btn.onclick = async () => {
         state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
         selectedGlobalModIds.delete(btn.dataset.delGmod);
-        if (editingGlobalModId === btn.dataset.delGmod) resetGlobalModForm();
         await saveState();
       });
-      document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => { state.players = state.players.filter(x => x.id !== btn.dataset.delPlayer); await saveState(); });
-      document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
-        const t = state.tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
-        editingTaskId = t.id; editingFixedOpts = getTaskFixedOptions(t).map(o => ({ ...o }));
-        el("taskFormTitle").textContent = `Modifica Mansione: ${t.name}`;
-        el("taskName").value = t.name; el("taskG").value = Number(t.G || 0); el("taskS").value = Number(t.S || 0); el("taskN").value = Number(t.N || 0); el("taskFinish").value = Number(t.finishDelta || 0);
-        el("btnAddTask").textContent = "Salva Modifiche"; el("btnCancelEditTask").style.display = "block"; renderTaskFixedOptRows();
-      });
-      document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
-        state.tasks = state.tasks.filter(x => x.id !== btn.dataset.delTask);
-        if (editingTaskId === btn.dataset.delTask) resetTaskForm();
+      document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => {
+        state.players = players.filter(x => x.id !== btn.dataset.delPlayer);
         await saveState();
       });
     }
 
-    el("btnPickSticker").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("headerStickerFile").click(); };
-    el("headerStickerFile").onchange = async (e) => {
-      const f = e.target.files?.[0]; if (!f || !isAdmin) return;
-      state.headerStickerUrl = await fileToCompressedDataUrl(f, 220, 0.82);
-      await saveState(); e.target.value = "";
+    // Azioni profilo utente
+    el("btnRenameMyPlayer").onclick = async () => {
+      const mine = getMyPlayer();
+      if (!currentUser || !mine) return;
+      const newName = el("myRenameInput").value.trim();
+      if (!newName) return alert("Inserisci un nome valido.");
+      state.players = (state.players || []).map(p => p.id === mine.id ? { ...p, name: newName } : p);
+      state.logs = (state.logs || []).map(l => l.playerId === mine.id ? { ...l, playerName: newName } : l);
+      await saveState();
+      alert("Nome giocatore aggiornato!");
     };
-    el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
 
     el("btnPickMyAvatar").onclick = () => { if (!currentUser || !getMyPlayer()) return; el("myAvatarFile").click(); };
     el("myAvatarFile").onchange = async (e) => {
@@ -1180,6 +1360,16 @@
       await saveState();
     };
 
+    // Header sticker Admin
+    el("btnPickSticker").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("headerStickerFile").click(); };
+    el("headerStickerFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f || !isAdmin) return;
+      state.headerStickerUrl = await fileToCompressedDataUrl(f, 220, 0.82);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
+
+    // Auth Google
     el("btnGoogleLogin").onclick = async () => {
       try { await signInWithPopup(auth, provider); }
       catch (err) {
@@ -1197,45 +1387,43 @@
       el("selfPlayerName").value = ""; await saveState();
     };
 
-    ["logPlayer", "logShift", "logFinish", "logTtSwap", "logBloodDonation"].forEach(id => {
-      el(id).addEventListener("input", calcPreview);
-      el(id).addEventListener("change", () => { if (id === "logPlayer") render(); else calcPreview(); });
-    });
     el("logDayKey").addEventListener("change", () => { selectedCalDayKey = el("logDayKey").value || todayKey(); render(); });
-    el("logTask").addEventListener("change", () => {
-      const task = (state.tasks || []).find(t => t.id === el("logTask").value) || null;
-      lastRenderedTaskId = task ? task.id : null; selectedFixedOptIndices.clear(); renderFixedOptsButtons(task); calcPreview();
-    });
+    el("logPlayer").addEventListener("change", render);
+    el("logBloodDonation").addEventListener("change", calcPreview);
 
     el("btnSaveLog").onclick = async () => {
       if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare.");
       const myPlayer = getMyPlayer();
       const player = isAdmin ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer) : myPlayer;
       if (!player) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
+      const flow = computeFlow();
+      if (!flow.ready) return alert("Completa i passaggi richiesti prima di salvare.");
+
       const dayKey = el("logDayKey").value || todayKey();
-      const info = calcPreview();
       const now = new Date();
+      const summary = flow.baseItem.kind === "turno"
+        ? `${flow.baseItem.label} · ${flow.task.name}${flow.jobName ? ` · ${flow.jobName}` : ""}`
+        : flow.baseItem.label;
 
       state.logs.push({
         id: "l_" + Date.now(),
         createdAtMs: Date.now(),
-        kind: info.baseMode,
         ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
         playerId: player.id,
         playerName: player.name,
-        taskName: info.baseMode === "turno" && info.task ? info.task.name : info.baseItem.label,
-        shift: info.shift,
-        baseId: info.baseItem.id,
-        baseLabel: info.baseItem.label,
-        baseMode: info.baseMode,
-        excludeAvg: info.baseItem.excludeAvg,
-        finish: info.finishActive,
-        ttSwap: Boolean(info.ttPts),
-        fixedOpts: info.selectedFixedOpts,
-        globalMods: info.selectedGlobalMods,
-        bloodDonation: info.bloodDonation,
-        manualMods: info.manualMods,
-        points: info.total,
+        baseId: flow.baseItem.id,
+        baseLabel: flow.baseItem.label,
+        baseMode: flow.baseItem.kind,
+        excludeAvg: Boolean(flow.baseItem.excludeAvg),
+        taskId: flow.task ? flow.task.id : "",
+        taskName: flow.task ? flow.task.name : flow.baseItem.label,
+        jobName: flow.jobName || "",
+        summary,
+        bloodDonation: Boolean(flow.bloodActive),
+        comboMods: flow.chosenCombo || [],
+        globalMods: flow.chosenGlobal || [],
+        manualMods: flow.manualList || [],
+        points: flow.total,
         dayKey,
         date: now.toLocaleString("it-IT")
       });
@@ -1243,13 +1431,12 @@
       selectedCalDayKey = dayKey;
       const [y, m] = dayKey.split("-");
       calYear = Number(y); calMonth = Number(m) - 1;
-      el("logFinish").checked = false; el("logTtSwap").checked = false; el("logBloodDonation").checked = false;
-      selectedFixedOptIndices.clear(); selectedGlobalModIds.clear();
-      manualRows = [{ label: "", pts: 0 }]; renderManualRows();
+      resetStepFlow();
       await saveState();
       alert("Salvato!");
     };
 
+    // Admin PIN & azioni
     el("btnUnlock").onclick = () => {
       if (el("pinInput").value.trim() === (state.adminPin || "123456")) {
         isAdmin = true; el("adminBadge").textContent = "Admin"; el("adminLockCard").style.display = "none"; el("adminPanel").style.display = "block"; render();
@@ -1259,48 +1446,98 @@
       isAdmin = false; el("pinInput").value = ""; el("adminBadge").textContent = "Ospite"; el("adminLockCard").style.display = "block"; el("adminPanel").style.display = "none"; render();
     };
 
+    el("btnCancelEditBaseItem").onclick = () => {
+      editingBaseItemId = null; el("baseItemLabel").value = ""; el("baseItemPts").value = 0; el("baseItemKind").value = "turno"; el("baseItemExcludeAvg").checked = false;
+      el("btnSaveBaseItem").textContent = "Aggiungi Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "none";
+    };
     el("btnSaveBaseItem").onclick = async () => {
-      const label = el("baseItemLabel").value.trim(); if (!label) return alert("Inserisci il nome della voce base.");
+      const label = el("baseItemLabel").value.trim(); if (!label) return alert("Inserisci il nome del turno/voce.");
       const payload = { label, pts: Number(el("baseItemPts").value || 0), kind: el("baseItemKind").value, excludeAvg: el("baseItemExcludeAvg").checked };
       const cur = getBaseItems();
       state.baseItems = editingBaseItemId ? cur.map(b => b.id === editingBaseItemId ? { ...b, ...payload } : b) : [...cur, { id: "b_" + Date.now(), ...payload }];
-      resetBaseItemForm(); await saveState();
+      el("btnCancelEditBaseItem").click();
+      await saveState();
     };
+
     el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
+
+    el("btnCancelEditTask").onclick = () => {
+      editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false; el("taskJobsInput").value = "";
+      el("btnAddTask").textContent = "Salva Mansione"; el("btnCancelEditTask").style.display = "none";
+    };
+    el("btnAddTask").onclick = async () => {
+      const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
+      const skipJobs = el("taskSkipJobs").checked;
+      const jobs = skipJobs ? [] : el("taskJobsInput").value.split(",").map(s => s.trim()).filter(Boolean);
+      const payload = { name, pts: Number(el("taskPts").value || 0), skipJobs, jobs };
+      const cur = getTasks();
+      state.tasks = editingTaskId ? cur.map(t => t.id === editingTaskId ? { ...t, ...payload } : t) : [...cur, { id: "m_" + Date.now(), ...payload }];
+      const nextJobMap = { ...(state.jobPoints || {}) };
+      jobs.forEach(j => { if (nextJobMap[j] === undefined) nextJobMap[j] = 0; });
+      state.jobPoints = nextJobMap;
+      el("btnCancelEditTask").click();
+      await saveState();
+    };
+    el("btnSeedTasks").onclick = async () => {
+      if (!confirm("Ripristinare Mansioni e Tipi di Lavoro base?")) return;
+      state.tasks = structuredClone(DEFAULT_TASKS);
+      state.jobPoints = { ...(state.jobPoints || {}), ...DEFAULT_JOB_POINTS };
+      await saveState();
+    };
+
+    el("btnSaveJobCatalog").onclick = async () => {
+      const name = el("jobCatalogName").value.trim(); if (!name) return alert("Inserisci il nome del tipo di lavoro.");
+      state.jobPoints = { ...(state.jobPoints || {}), [name]: Number(el("jobCatalogPts").value || 0) };
+      el("jobCatalogName").value = ""; el("jobCatalogPts").value = 0;
+      await saveState();
+    };
+
+    el("comboBaseSelect").addEventListener("change", renderAdminComboSelectors);
+    el("comboTaskSelect").addEventListener("change", renderAdminComboSelectors);
+    el("comboJobSelect").addEventListener("change", renderAdminComboSelectors);
+
+    el("btnAddComboMod").onclick = async () => {
+      const label = el("comboModLabel").value.trim();
+      const pts = Number(el("comboModPts").value || 0);
+      if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
+      const baseId = el("comboBaseSelect").value || "";
+      const taskId = el("comboTaskSelect").value || "";
+      const jobName = el("comboJobSelect").value || "";
+      const key = makeComboKey(baseId, taskId, jobName);
+      const cur = Array.isArray(state.comboMods?.[key]) ? state.comboMods[key] : [];
+      state.comboMods = { ...(state.comboMods || {}), [key]: [...cur, { id: "cm_" + Date.now(), label, pts }] };
+      el("comboModLabel").value = ""; el("comboModPts").value = 0;
+      await saveState();
+    };
+
+    el("btnCancelEditGlobalMod").onclick = () => {
+      editingGlobalModId = null; el("globalModLabel").value = ""; el("globalModPts").value = 0;
+      el("btnAddGlobalMod").textContent = "Salva"; el("btnCancelEditGlobalMod").style.display = "none";
+    };
     el("btnAddGlobalMod").onclick = async () => {
       const label = el("globalModLabel").value.trim(); const pts = Number(el("globalModPts").value || 0);
       if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
       if (!Array.isArray(state.modifiers)) state.modifiers = [];
       if (editingGlobalModId) state.modifiers = state.modifiers.map(m => m.id === editingGlobalModId ? { ...m, label, pts } : m);
       else state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
-      resetGlobalModForm(); await saveState();
-    };
-    el("btnAddPlayer").onclick = async () => { const name = el("newPlayerName").value.trim(); if (!name) return; state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: "", ownerEmail: "" }); el("newPlayerName").value = ""; await saveState(); };
-    el("btnAddTask").onclick = async () => {
-      const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
-      const finishDelta = Number(el("taskFinish").value || 0);
-      const customOptions = editingFixedOpts.map(o => ({ label: String(o.label || "").trim(), pts: Number(o.pts || 0) })).filter(o => o.label && o.pts !== 0);
-      const payload = { name, G: Number(el("taskG").value || 0), S: Number(el("taskS").value || 0), N: Number(el("taskN").value || 0), finishDelta, hasFinish: finishDelta !== 0, ttSwap: name.toLowerCase().includes("tt"), customOptions };
-      if (editingTaskId) state.tasks = state.tasks.map(t => t.id === editingTaskId ? { ...t, ...payload } : t);
-      else state.tasks.push({ id: "t_" + Date.now(), ...payload });
-      resetTaskForm(); await saveState();
-    };
-    el("btnInvertSigns").onclick = async () => {
-      if (!confirm("Invertire i segni (+/-) del listone attuale?")) return;
-      const flip = (n) => (Number(n || 0) === 0 ? 0 : -Number(n));
-      state.tasks = (state.tasks || []).map(t => ({ ...t, G: flip(t.G), S: flip(t.S), N: flip(t.N), finishDelta: flip(t.finishDelta), customOptions: getTaskFixedOptions(t).map(o => ({ label: o.label, pts: flip(o.pts) })) }));
-      if (confirm("Invertire anche i punteggi già salvati nello Storico?")) flipAllHistorySigns();
+      el("btnCancelEditGlobalMod").click();
       await saveState();
     };
-    el("btnInvertHistorySigns").onclick = async () => { if (!confirm("Invertire i segni dello Storico?")) return; flipAllHistorySigns(); await saveState(); };
-    el("btnSeedTasks").onclick = async () => { if (!confirm("Ripristinare il listone base?")) return; state.tasks = structuredClone(BASE_TASKS); resetTaskForm(); await saveState(); };
-    el("btnClearTasks").onclick = async () => { if (!confirm("Svuotare il listone?")) return; state.tasks = []; resetTaskForm(); await saveState(); };
-    el("btnChangePin").onclick = async () => { const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre."); state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato."); };
+
+    el("btnAddPlayer").onclick = async () => {
+      const name = el("newPlayerName").value.trim(); if (!name) return;
+      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: "", ownerEmail: "" });
+      el("newPlayerName").value = ""; await saveState();
+    };
+
+    el("btnChangePin").onclick = async () => {
+      const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre.");
+      state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato.");
+    };
     el("btnResetPoints").onclick = async () => { if (!confirm("Azzerare punti e storico?")) return; state.logs = []; await saveState(); };
-    el("btnWipeDb").onclick = async () => { if (!confirm("Svuotare mansioni e storico?")) return; state.tasks = []; state.logs = []; resetTaskForm(); await saveState(); };
+    el("btnWipeDb").onclick = async () => { if (!confirm("Svuotare mansioni e storico?")) return; state.tasks = []; state.logs = []; await saveState(); };
 
     renderManualRows();
-    renderTaskFixedOptRows();
     getRedirectResult(auth).catch(() => {});
     onAuthStateChanged(auth, (user) => { currentUser = user; render(); });
 
@@ -1308,7 +1545,11 @@
       const snap = await getDoc(stateRef);
       if (!snap.exists()) await setDoc(stateRef, DEFAULT_STATE);
       onSnapshot(stateRef, (docSnap) => {
-        if (docSnap.exists()) { state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() }; clearError(); render(); }
+        if (docSnap.exists()) {
+          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
+          clearError();
+          render();
+        }
       }, (err) => showError(err.message));
     } catch (err) { showError(err.message); }
   </script>
