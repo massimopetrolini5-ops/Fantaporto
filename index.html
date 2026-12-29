@@ -65,6 +65,27 @@
       display: grid; place-items: center; font-weight: 800; font-size: 14px; color: var(--accent);
     }
     .player-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rank-pos {
+      min-width: 34px; text-align: center; font-weight: 800; font-size: 14px;
+      color: var(--muted); flex-shrink: 0;
+    }
+    .rank-pos.medal {
+      font-size: 20px; line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+    }
+    .rank-pos.p1 { color: #facc15; }
+    .rank-pos.p2 { color: #cbd5e1; }
+    .rank-pos.p3 { color: #d97706; }
+    .form-strip { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+    .form-badge {
+      display: inline-grid; place-items: center;
+      width: 20px; height: 20px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; line-height: 1;
+      border: 1px solid var(--line);
+    }
+    .form-badge.v { background: rgba(34, 197, 94, 0.22); color: #86efac; border-color: rgba(34, 197, 94, 0.55); }
+    .form-badge.n { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.4); }
+    .form-badge.l { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); }
     .title { font-weight: 800; letter-spacing: 0.5px; font-size: 18px; }
     .status { font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
@@ -287,7 +308,7 @@
             <h2 id="cupTitle" style="margin:0;">Trofeo Coppa</h2>
             <p id="cupSubtitle" class="muted" style="margin:4px 0 0;">
               Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).
-              Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti.
+              3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.
             </p>
           </div>
         </div>
@@ -691,6 +712,23 @@
       el("errBanner").classList.remove("show");
     }
 
+    function renderRankBadge(index) {
+      if (index === 0) return `<span class="rank-pos medal p1" title="1° posto" aria-label="1° posto">🏆</span>`;
+      if (index === 1) return `<span class="rank-pos medal p2" title="2° posto" aria-label="2° posto">🥈</span>`;
+      if (index === 2) return `<span class="rank-pos medal p3" title="3° posto" aria-label="3° posto">🥉</span>`;
+      return `<span class="rank-pos">#${index + 1}</span>`;
+    }
+
+    function renderFormStrip(form) {
+      const lastFive = (form || []).slice(-5);
+      if (!lastFive.length) return `<span class="muted">Nessun scontro</span>`;
+      return `<div class="form-strip">${lastFive.map(res => {
+        const cls = res === "V" ? "v" : (res === "L" ? "l" : "n");
+        const label = res === "V" ? "Vittoria" : (res === "L" ? "Sconfitta" : "Pareggio");
+        return `<span class="form-badge ${cls}" title="${label}">${res}</span>`;
+      }).join("")}</div>`;
+    }
+
     document.querySelectorAll(".nav button").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
@@ -918,7 +956,7 @@
       const dayRuleText = state.cupTestAllDays
         ? "Modalità test attiva: tutti i giorni."
         : "Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).";
-      el("cupSubtitle").textContent = `${dayRuleText} Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti.`;
+      el("cupSubtitle").textContent = `${dayRuleText} 3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.`;
 
       const roster = getCupParticipants(players);
 
@@ -940,7 +978,7 @@
         daysMap.get(dk).push(l);
       });
 
-      const stats = new Map(roster.map(p => [p, { wins: 0, points: 0, matches: 0 }]));
+      const stats = new Map(roster.map(p => [p, { tablePts: 0, wins: 0, draws: 0, losses: 0, invPts: 0, matches: 0, form: [] }]));
       const sortedDays = Array.from(daysMap.keys()).sort();
       const summaries = [];
 
@@ -967,16 +1005,29 @@
           const sA = dayScores.get(pA);
           const sB = dayScores.get(pB);
 
-          stats.get(pA).points += sA;
-          stats.get(pB).points += sB;
-          stats.get(pA).matches += 1;
-          stats.get(pB).matches += 1;
+          const stA = stats.get(pA);
+          const stB = stats.get(pB);
+
+          stA.invPts += sA;
+          stB.invPts += sB;
+          stA.matches += 1;
+          stB.matches += 1;
 
           let winner = "Pareggio";
-          if (sA > sB) { stats.get(pA).wins += 1; winner = pA; }
-          else if (sB > sA) { stats.get(pB).wins += 1; winner = pB; }
+          if (sA > sB) {
+            stA.wins += 1; stA.tablePts += 3; stA.form.push("V");
+            stB.losses += 1; stB.form.push("L");
+            winner = pA;
+          } else if (sB > sA) {
+            stB.wins += 1; stB.tablePts += 3; stB.form.push("V");
+            stA.losses += 1; stA.form.push("L");
+            winner = pB;
+          } else {
+            stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
+            stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
+          }
 
-          pairings.push(`${pA} (${sA}) vs ${pB} (${sB}) → <strong>${winner}</strong>`);
+          pairings.push(`${pA} vs ${pB} → <strong>${winner}</strong>`);
         }
 
         summaries.push({ dayKey, byePlayer, pairings });
@@ -990,8 +1041,9 @@
       }
 
       const ranking = Array.from(stats.entries()).sort((a, b) => {
+        if (b[1].tablePts !== a[1].tablePts) return b[1].tablePts - a[1].tablePts;
         if (b[1].wins !== a[1].wins) return b[1].wins - a[1].wins;
-        if (b[1].points !== a[1].points) return b[1].points - a[1].points;
+        if (b[1].invPts !== a[1].invPts) return b[1].invPts - a[1].invPts;
         return a[0].localeCompare(b[0], "it");
       });
 
@@ -1003,12 +1055,16 @@
             return `
               <div class="list-item">
                 <div class="player-row">
+                  ${renderRankBadge(idx)}
                   <div class="avatar">${avatar}</div>
-                  <div><strong>#${idx + 1} ${name}</strong><div class="muted">${s.matches} scontri diretti</div></div>
+                  <div>
+                    <strong>${name}</strong>
+                    ${renderFormStrip(s.form)}
+                  </div>
                 </div>
                 <div class="rank-meta">
-                  <div class="pts ${s.points < 0 ? "neg" : ""}">${s.wins} vittorie</div>
-                  <div class="muted">Punti inv.: ${s.points >= 0 ? "+" : ""}${s.points}</div>
+                  <div class="pts">${s.tablePts} pt</div>
+                  <div class="muted">${s.wins}V · ${s.draws}N · ${s.losses}L</div>
                 </div>
               </div>
             `;
@@ -1371,7 +1427,7 @@
         }).filter(x => x.days > 0 || x.pts !== 0).sort((a, b) => b.pts - a.pts);
         const label = formatMonthLabel(mk);
         return `<div class="month-block"><h3>${label.charAt(0).toUpperCase() + label.slice(1)}</h3>${entries.map((e, i) => `
-          <div class="list-item"><div class="player-row"><div class="avatar">${e.avatarUrl ? `<img src="${e.avatarUrl}" alt="" />` : e.name.slice(0, 2).toUpperCase()}</div><strong>#${i + 1} ${e.name}</strong></div><div class="rank-meta"><div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div><div class="muted">${e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`}</div></div></div>
+          <div class="list-item"><div class="player-row">${renderRankBadge(i)}<div class="avatar">${e.avatarUrl ? `<img src="${e.avatarUrl}" alt="" />` : e.name.slice(0, 2).toUpperCase()}</div><strong>${e.name}</strong></div><div class="rank-meta"><div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div><div class="muted">${e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`}</div></div></div>
         `).join("")}</div>`;
       }).join("");
     }
@@ -1541,7 +1597,7 @@
         const pts = scores[p.id] || 0;
         const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
         const { avg, days } = computeDailyAverage(p.id, logs);
-        return `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
+        return `<div class="list-item"><div class="player-row">${renderRankBadge(i)}<div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
       }).join("") : `<div class="muted">Nessun giocatore.</div>`;
 
       renderLogWizard();
