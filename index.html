@@ -192,6 +192,7 @@
     }
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
+    .pill.shield { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
     .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 14px; }
     .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
     .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
@@ -291,6 +292,13 @@
           </div>
         </div>
       </div>
+
+      <div id="myStarRewardCard" class="card" style="display:none;">
+        <h2>Premio 🌟 Attivo</h2>
+        <p id="myStarRewardInfo" class="muted"></p>
+        <button id="btnUseStarReward" type="button" class="secondary">Usa 🌟 ora sulla Classifica Campionato</button>
+      </div>
+
       <div class="card">
         <h2>Classifica Generale e Media Giornaliera</h2>
         <div id="rankList" class="muted">In attesa dei dati...</div>
@@ -307,7 +315,7 @@
           <div>
             <h2 id="cupTitle" style="margin:0;">Trofeo Coppa</h2>
             <p id="cupSubtitle" class="muted" style="margin:4px 0 0;">
-              Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).
+              2 giorni casuali a settimana (anche consecutivi) con turno o feria di entrambi.
               3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.
             </p>
           </div>
@@ -319,6 +327,15 @@
         <div id="cupByeBanner" class="actions-inline" style="margin-top:10px;"></div>
         <div id="cupStandingsList" class="muted" style="margin-top:10px;">In attesa di match...</div>
       </div>
+
+      <div class="card">
+        <h2>Premi Mensili Coppa</h2>
+        <p class="muted">Ogni mese il sistema assegna un premio casuale al vincitore (valido +7 giorni, uso una tantum; dopo il salvataggio del turno può rimuoverlo solo l'Admin).</p>
+        <div id="cupPrizeCatalogList"></div>
+        <h3>Albo Premi Assegnati</h3>
+        <div id="cupAwardsList" class="muted">Nessun premio assegnato.</div>
+      </div>
+
       <div class="card">
         <h2>Dettaglio Giornate Coppa</h2>
         <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
@@ -371,7 +388,7 @@
 
         <div id="step4Box" class="step-box" style="display:none;">
           <div class="step-head">
-            <span class="step-title">Step 4 · Bonus / Malus fissi e generici</span>
+            <span class="step-title">Step 4 · Bonus / Malus fissi, premi e generici</span>
             <span id="step4ComboLabel" class="step-note"></span>
           </div>
 
@@ -384,6 +401,11 @@
 
           <div id="riposoSection" style="display:none;">
             <p id="riposoInfoText" class="muted" style="margin:6px 0 0;">Voce esclusa dalla media giornaliera.</p>
+          </div>
+
+          <div id="prizeTurnWrap" style="display:none; margin-top:8px;">
+            <label>Premi Coppa disponibili su questo turno (bloccati dopo il salvataggio)</label>
+            <div id="prizeTurnButtons" class="fixed-opts-grid"></div>
           </div>
 
           <div id="comboModsWrap" style="display:none; margin-top:8px;">
@@ -463,7 +485,7 @@
         </div>
 
         <div class="card">
-          <h2>Gestione Coppa (Solo Admin)</h2>
+          <h2>Gestione Coppa e Premi (Solo Admin)</h2>
           <label for="cupNameInput">Nome della Coppa</label>
           <div class="row2" style="margin-top:0;">
             <input id="cupNameInput" type="text" placeholder="Es. Coppa Porto" />
@@ -479,11 +501,25 @@
 
           <label class="check" style="margin-top:12px;">
             <input id="cupTestAllDaysCheckbox" type="checkbox" />
-            <span>Modalità test Coppa (considera tutti i giorni invece di soli lunedì e venerdì)</span>
+            <span>Modalità test Coppa (ignora il filtro giorni di sfida)</span>
           </label>
 
+          <h3>Catalogo Premi Modificabile</h3>
+          <div id="adminPrizeCatalog"></div>
+
+          <h3>Assegnazione Vincitore Mensile Coppa (+7 gg)</h3>
+          <div class="row2">
+            <select id="adminAwardMonthSelect"></select>
+            <select id="adminAwardPlayerSelect"></select>
+          </div>
+          <div class="row2">
+            <select id="adminAwardPrizeSelect"></select>
+            <button id="btnAdminAssignAward" type="button" style="margin:0;">Assegna / Conferma Premio</button>
+          </div>
+          <button id="btnAdminAutoAwardPrevMonth" type="button" class="secondary">Assegna Automatico Mese Precedente</button>
+          <div id="adminCupAwardsList" style="margin-top:10px;"></div>
+
           <h3>Partecipanti Coppa (presi dai giocatori dell'app)</h3>
-          <p class="muted">Spunta chi partecipa alla Coppa; la rotazione del riposo segue l'ordine alfabetico.</p>
           <div id="adminCupPlayers" style="margin-top:8px;"></div>
         </div>
 
@@ -621,6 +657,30 @@
       "Ivan", "Lidia", "Massimo", "Mirko", "Roberto"
     ];
 
+    const DEFAULT_PRIZE_CATALOG = [
+      {
+        id: "p_x2",
+        type: "x2",
+        label: "bonus x2",
+        enabled: true,
+        description: "Moltiplica x2 i punti di un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio."
+      },
+      {
+        id: "p_5pt",
+        type: "plus5",
+        label: "5pt.",
+        enabled: true,
+        description: "Aggiunge +5 punti su un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio."
+      },
+      {
+        id: "p_star",
+        type: "star",
+        label: "🌟",
+        enabled: true,
+        description: "Aggancia chi ti precede in classifica senza sorpassarlo (valido 7 giorni). Se sei 1° solo diventa scudo; se sei pari al 1° crea scudo per entrambi."
+      }
+    ];
+
     const DEFAULT_BASE_ITEMS = [
       { id: "b_t1", label: "1°turno", pts: 6, kind: "turno", excludeAvg: false },
       { id: "b_t2", label: "2°turno", pts: 6, kind: "turno", excludeAvg: false },
@@ -674,6 +734,10 @@
       cupImageUrl: "",
       cupTestAllDays: false,
       cupPlayerIds: [],
+      prizeCatalog: DEFAULT_PRIZE_CATALOG,
+      cupAwards: [],
+      starAdjustments: [],
+      starShields: [],
       baseItems: DEFAULT_BASE_ITEMS,
       bloodDonationPts: 2,
       players: [],
@@ -696,6 +760,12 @@
     function todayKey() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function addDaysKey(dayKey, days) {
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
     }
 
     function showError(msg) {
@@ -748,6 +818,7 @@
     let state = structuredClone(DEFAULT_STATE);
     let currentUser = null;
     let isAdmin = false;
+    let autoAwardRunning = false;
 
     // Wizard "Registra"
     let selectedBaseId = null;
@@ -755,6 +826,7 @@
     let selectedJobId = null;
     let selectedComboModIds = new Set();
     let selectedGlobalModIds = new Set();
+    let selectedAwardId = null;
     let manualRows = [{ label: "", pts: 0 }];
 
     // Form Admin
@@ -801,6 +873,17 @@
 
     async function saveState() { await setDoc(stateRef, state); }
 
+    function getPrizeCatalog() {
+      const cat = Array.isArray(state.prizeCatalog) && state.prizeCatalog.length ? state.prizeCatalog : DEFAULT_PRIZE_CATALOG;
+      return cat.map(p => ({
+        id: p.id,
+        type: p.type || "plus5",
+        label: String(p.label || "").trim() || "Premio",
+        enabled: p.enabled !== false,
+        description: String(p.description || "").trim()
+      }));
+    }
+
     function getBaseItems() {
       return Array.isArray(state.baseItems) && state.baseItems.length ? state.baseItems : DEFAULT_BASE_ITEMS;
     }
@@ -845,9 +928,14 @@
       return (Date.now() - created) <= LOCK_HOURS * 3600 * 1000;
     }
 
+    function hasLockedPrize(logItem) {
+      return Boolean(logItem.appliedAwardId || (Array.isArray(logItem.prizeIds) && logItem.prizeIds.length));
+    }
+
     function canModifyLog(logItem) {
       if (isAdmin) return true;
       if (!currentUser) return false;
+      if (hasLockedPrize(logItem)) return false;
       const isOwner = Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
       return isOwner && isWithin48Hours(logItem);
     }
@@ -872,38 +960,18 @@
       return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
 
+    function isLogExcludedFromAvg(logItem) {
+      if (logItem.excludeAvg !== undefined) return Boolean(logItem.excludeAvg);
+      return logItem.baseMode === "riposo";
+    }
+
     function getCupParticipants(players) {
       const list = Array.isArray(players) ? players : [];
       if (!list.length) return FALLBACK_CUP_PLAYERS;
       const selectedIds = Array.isArray(state.cupPlayerIds) ? state.cupPlayerIds : [];
-      const active = selectedIds.length
-        ? list.filter(p => selectedIds.includes(p.id))
-        : list;
+      const active = selectedIds.length ? list.filter(p => selectedIds.includes(p.id)) : list;
       const names = active.map(p => String(p.name || "").trim()).filter(Boolean);
       return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b, "it"));
-    }
-
-    function isCupDay(dayKey) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return false;
-      if (state.cupTestAllDays) return true;
-      const [y, m, d] = dayKey.split("-").map(Number);
-      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-      return dow === 1 || dow === 5; // Lunedì (1) e Venerdì (5)
-    }
-
-    function getIsoWeekIndex(dayKey) {
-      const [y, m, d] = dayKey.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      const dayNum = dt.getUTCDay() || 7;
-      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
-      return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
-    }
-
-    function getCupByePlayer(dayKey, roster) {
-      if (!roster.length) return "-";
-      const weekIdx = getIsoWeekIndex(dayKey);
-      return roster[(weekIdx - 1) % roster.length];
     }
 
     function resolveCupPlayerName(logItem, players, roster) {
@@ -912,27 +980,218 @@
       return roster.find(p => p.toLowerCase() === raw.toLowerCase()) || null;
     }
 
+    function getIsoWeekKey(dayKey) {
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dayNum = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+      const week = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+      return `${dt.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+    }
+
+    function seededPickTwo(days, seedStr) {
+      if (days.length <= 2) return [...days];
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const idx1 = Math.abs(h) % days.length;
+      let idx2 = (idx1 + 1 + (Math.abs(h >>> 8) % (days.length - 1))) % days.length;
+      return [days[idx1], days[idx2]].sort();
+    }
+
+    function computeCupModel(players, logs, monthFilter = "ALL") {
+      const roster = getCupParticipants(players);
+      const validLogs = logs.filter(l => {
+        if (isLogExcludedFromAvg(l)) return false;
+        const dk = extractDayKey(l);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return false;
+        return Boolean(resolveCupPlayerName(l, players, roster));
+      });
+
+      const byWeek = new Map();
+      validLogs.forEach(l => {
+        const dk = extractDayKey(l);
+        const wk = getIsoWeekKey(dk);
+        if (!byWeek.has(wk)) byWeek.set(wk, []);
+        byWeek.get(wk).push(l);
+      });
+
+      const stats = new Map(roster.map(p => [p, { tablePts: 0, wins: 0, draws: 0, losses: 0, invPts: 0, matches: 0, form: [] }]));
+      const h2hWins = new Map();
+      const summaries = [];
+
+      const weeks = Array.from(byWeek.keys()).sort();
+      weeks.forEach(wk => {
+        const wLogs = byWeek.get(wk);
+        const dayScores = new Map(); // dayKey -> Map(name -> invPts)
+        wLogs.forEach(l => {
+          const dk = extractDayKey(l);
+          const name = resolveCupPlayerName(l, players, roster);
+          if (!name) return;
+          if (!dayScores.has(dk)) dayScores.set(dk, new Map());
+          const dm = dayScores.get(dk);
+          dm.set(name, (dm.get(name) || 0) + Number(l.points || 0) * -1);
+        });
+
+        const weekIndex = Number(wk.split("-W")[1] || 1);
+        const byePlayer = roster[(weekIndex - 1) % roster.length];
+        const activePlayers = roster.filter(p => p !== byePlayer);
+
+        const eligibleDays = Array.from(dayScores.keys()).sort().filter(dk => {
+          const dm = dayScores.get(dk);
+          const present = activePlayers.filter(p => dm.has(p));
+          return present.length >= 2;
+        });
+
+        const chosenDays = state.cupTestAllDays
+          ? eligibleDays
+          : seededPickTwo(eligibleDays, `${wk}|${byePlayer}`);
+
+        chosenDays.forEach(dk => {
+          if (monthFilter !== "ALL" && dk.slice(0, 7) !== monthFilter) return;
+          const dm = dayScores.get(dk);
+          const present = activePlayers.filter(p => dm.has(p)).sort((a, b) => a.localeCompare(b, "it"));
+          const pairings = [];
+
+          for (let i = 0; i < present.length - 1; i += 2) {
+            const pA = present[i];
+            const pB = present[i + 1];
+            const sA = dm.get(pA);
+            const sB = dm.get(pB);
+
+            const stA = stats.get(pA);
+            const stB = stats.get(pB);
+            stA.invPts += sA; stB.invPts += sB;
+            stA.matches += 1; stB.matches += 1;
+
+            let winner = "Pareggio";
+            if (sA > sB) {
+              stA.wins += 1; stA.tablePts += 3; stA.form.push("V");
+              stB.losses += 1; stB.form.push("L");
+              winner = pA;
+              const hk = `${pA}__${pB}`;
+              h2hWins.set(hk, (h2hWins.get(hk) || 0) + 1);
+            } else if (sB > sA) {
+              stB.wins += 1; stB.tablePts += 3; stB.form.push("V");
+              stA.losses += 1; stA.form.push("L");
+              winner = pB;
+              const hk = `${pB}__${pA}`;
+              h2hWins.set(hk, (h2hWins.get(hk) || 0) + 1);
+            } else {
+              stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
+              stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
+            }
+            pairings.push(`${pA} vs ${pB} → <strong>${winner}</strong>`);
+          }
+          summaries.push({ dayKey: dk, week: wk, byePlayer, pairings });
+        });
+      });
+
+      const ranking = Array.from(stats.entries()).sort((a, b) => {
+        if (b[1].tablePts !== a[1].tablePts) return b[1].tablePts - a[1].tablePts;
+        if (b[1].invPts !== a[1].invPts) return b[1].invPts - a[1].invPts;
+        const wAB = h2hWins.get(`${a[0]}__${b[0]}`) || 0;
+        const wBA = h2hWins.get(`${b[0]}__${a[0]}`) || 0;
+        if (wBA !== wAB) return wBA - wAB;
+        return a[0].localeCompare(b[0], "it");
+      });
+
+      return { roster, ranking, summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)) };
+    }
+
     function populateCupMonthFilter(logs) {
       const select = el("cupMonthFilter");
       if (!select) return;
       const prev = select.value;
       const months = Array.from(
-        new Set(
-          logs
-            .map(extractDayKey)
-            .filter(isCupDay)
-            .map(dk => dk.slice(0, 7))
-        )
+        new Set(logs.map(extractDayKey).filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk)).map(dk => dk.slice(0, 7)))
       ).sort().reverse();
+      select.innerHTML = `<option value="ALL">Tutti i mesi</option>` + months.map(m => `<option value="${m}">${formatMonthLabel(m)} (${m})</option>`).join("");
+      if (prev && (prev === "ALL" || months.includes(prev))) select.value = prev;
+      else if (months.length) select.value = months[0];
+    }
 
-      select.innerHTML =
-        `<option value="ALL">Tutti i mesi</option>` +
-        months.map(m => `<option value="${m}">${formatMonthLabel(m)} (${m})</option>`).join("");
+    function getActiveAwardsForPlayer(playerId, dayKey = todayKey()) {
+      const awards = Array.isArray(state.cupAwards) ? state.cupAwards : [];
+      return awards.filter(a =>
+        a &&
+        !a.revoked &&
+        !a.consumed &&
+        a.playerId === playerId &&
+        (!a.expiresAtDayKey || dayKey <= a.expiresAtDayKey)
+      );
+    }
 
-      if (prev && (prev === "ALL" || months.includes(prev))) {
-        select.value = prev;
-      } else if (months.length) {
-        select.value = months[0];
+    function getActiveShieldPlayerIds(dayKey = todayKey()) {
+      const shields = Array.isArray(state.starShields) ? state.starShields : [];
+      return new Set(
+        shields
+          .filter(s => s && !s.consumed && (!s.expiresAtDayKey || dayKey <= s.expiresAtDayKey))
+          .map(s => s.playerId)
+      );
+    }
+
+    function computeChampionshipTotals(players, logs) {
+      const baseScores = Object.fromEntries(players.map(p => [p.id, 0]));
+      logs.forEach(l => {
+        if (baseScores[l.playerId] !== undefined) baseScores[l.playerId] += Number(l.points || 0);
+      });
+      const starAdjs = Array.isArray(state.starAdjustments) ? state.starAdjustments : [];
+      const totals = { ...baseScores };
+      starAdjs.forEach(adj => {
+        if (adj && !adj.revoked && totals[adj.playerId] !== undefined) {
+          totals[adj.playerId] += Number(adj.delta || 0);
+        }
+      });
+      return { baseScores, totals };
+    }
+
+    async function maybeAutoAwardPreviousMonth() {
+      if (autoAwardRunning || !currentUser && !isAdmin) return;
+      const now = new Date();
+      if (now.getDate() > 7) return; // solo nei primi giorni del mese nuovo
+      const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevMonthKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+      const existing = (state.cupAwards || []).find(a => a.monthKey === prevMonthKey);
+      if (existing) return;
+
+      const model = computeCupModel(state.players || [], state.logs || [], prevMonthKey);
+      if (!model.ranking.length || model.ranking[0][1].matches === 0) return;
+
+      const winnerName = model.ranking[0][0];
+      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === winnerName.toLowerCase());
+      if (!winnerObj) return;
+
+      const enabledPrizes = getPrizeCatalog().filter(p => p.enabled);
+      if (!enabledPrizes.length) return;
+      const picked = enabledPrizes[Math.floor(Math.random() * enabledPrizes.length)];
+
+      autoAwardRunning = true;
+      try {
+        const assignedDay = todayKey();
+        state.cupAwards = [
+          ...(state.cupAwards || []),
+          {
+            id: "aw_" + Date.now(),
+            monthKey: prevMonthKey,
+            playerId: winnerObj.id,
+            playerName: winnerObj.name,
+            prizeId: picked.id,
+            prizeType: picked.type,
+            prizeLabel: picked.label,
+            assignedDayKey: assignedDay,
+            expiresAtDayKey: addDaysKey(assignedDay, 7),
+            consumed: false,
+            revoked: false,
+            autoAssigned: true
+          }
+        ];
+        await saveState();
+      } finally {
+        autoAwardRunning = false;
       }
     }
 
@@ -954,102 +1213,25 @@
       }
 
       const dayRuleText = state.cupTestAllDays
-        ? "Modalità test attiva: tutti i giorni."
-        : "Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).";
+        ? "Modalità test attiva: tutti i giorni con almeno 2 giocatori."
+        : "2 giorni casuali a settimana (anche consecutivi) con turno o feria di entrambi.";
       el("cupSubtitle").textContent = `${dayRuleText} 3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.`;
-
-      const roster = getCupParticipants(players);
 
       populateCupMonthFilter(logs);
       const selectedMonth = el("cupMonthFilter").value || "ALL";
-
-      const cupLogs = logs.filter(l => {
-        if (isLogExcludedFromAvg(l)) return false;
-        const dk = extractDayKey(l);
-        if (!isCupDay(dk)) return false;
-        if (selectedMonth !== "ALL" && dk.slice(0, 7) !== selectedMonth) return false;
-        return Boolean(resolveCupPlayerName(l, players, roster));
-      });
-
-      const daysMap = new Map();
-      cupLogs.forEach(l => {
-        const dk = extractDayKey(l);
-        if (!daysMap.has(dk)) daysMap.set(dk, []);
-        daysMap.get(dk).push(l);
-      });
-
-      const stats = new Map(roster.map(p => [p, { tablePts: 0, wins: 0, draws: 0, losses: 0, invPts: 0, matches: 0, form: [] }]));
-      const sortedDays = Array.from(daysMap.keys()).sort();
-      const summaries = [];
-
-      sortedDays.forEach(dayKey => {
-        const byePlayer = getCupByePlayer(dayKey, roster);
-        const activePlayers = roster.filter(p => p !== byePlayer);
-        const dayScores = new Map();
-
-        daysMap.get(dayKey).forEach(l => {
-          const name = resolveCupPlayerName(l, players, roster);
-          if (!name || !activePlayers.includes(name)) return;
-          const inv = Number(l.points || 0) * -1;
-          dayScores.set(name, (dayScores.get(name) || 0) + inv);
-        });
-
-        const present = activePlayers
-          .filter(p => dayScores.has(p))
-          .sort((a, b) => a.localeCompare(b, "it"));
-
-        const pairings = [];
-        for (let i = 0; i < present.length - 1; i += 2) {
-          const pA = present[i];
-          const pB = present[i + 1];
-          const sA = dayScores.get(pA);
-          const sB = dayScores.get(pB);
-
-          const stA = stats.get(pA);
-          const stB = stats.get(pB);
-
-          stA.invPts += sA;
-          stB.invPts += sB;
-          stA.matches += 1;
-          stB.matches += 1;
-
-          let winner = "Pareggio";
-          if (sA > sB) {
-            stA.wins += 1; stA.tablePts += 3; stA.form.push("V");
-            stB.losses += 1; stB.form.push("L");
-            winner = pA;
-          } else if (sB > sA) {
-            stB.wins += 1; stB.tablePts += 3; stB.form.push("V");
-            stA.losses += 1; stA.form.push("L");
-            winner = pB;
-          } else {
-            stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
-            stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
-          }
-
-          pairings.push(`${pA} vs ${pB} → <strong>${winner}</strong>`);
-        }
-
-        summaries.push({ dayKey, byePlayer, pairings });
-      });
+      const model = computeCupModel(players, logs, selectedMonth);
 
       if (bannerEl) {
-        const lastDay = sortedDays[sortedDays.length - 1];
-        bannerEl.innerHTML = lastDay
-          ? `<span class="muted">Ultima giornata (${lastDay}):</span><span class="pill">Riposo: ${getCupByePlayer(lastDay, roster)}</span>`
-          : `<span class="muted">Rotazione settimanale: ${roster.join(" · ")}</span>`;
+        const last = model.summaries[0];
+        bannerEl.innerHTML = last
+          ? `<span class="muted">Ultima sfida (${last.dayKey}):</span><span class="pill">Riposo: ${last.byePlayer}</span>`
+          : `<span class="muted">Rotazione settimanale: ${model.roster.join(" · ")}</span>`;
       }
 
-      const ranking = Array.from(stats.entries()).sort((a, b) => {
-        if (b[1].tablePts !== a[1].tablePts) return b[1].tablePts - a[1].tablePts;
-        if (b[1].wins !== a[1].wins) return b[1].wins - a[1].wins;
-        if (b[1].invPts !== a[1].invPts) return b[1].invPts - a[1].invPts;
-        return a[0].localeCompare(b[0], "it");
-      });
-
-      standingsEl.innerHTML = !cupLogs.length
-        ? `<div class="muted">Nessun turno valido registrato per il filtro selezionato.</div>`
-        : ranking.map(([name, s], idx) => {
+      const hasAnyMatch = model.ranking.some(([, s]) => s.matches > 0);
+      standingsEl.innerHTML = !hasAnyMatch
+        ? `<div class="muted">Nessun scontro diretto registrato per il filtro selezionato.</div>`
+        : model.ranking.map(([name, s], idx) => {
             const pObj = players.find(p => p.name.toLowerCase() === name.toLowerCase());
             const avatar = pObj?.avatarUrl ? `<img src="${pObj.avatarUrl}" alt="" />` : name.slice(0, 2).toUpperCase();
             return `
@@ -1070,26 +1252,39 @@
             `;
           }).join("");
 
-      matchesEl.innerHTML = !summaries.length
-        ? `<div class="muted">Nessuna giornata disponibile.</div>`
-        : summaries.reverse().map(d => `
+      const catalog = getPrizeCatalog();
+      el("cupPrizeCatalogList").innerHTML = catalog.map(p => `
+        <div class="list-item">
+          <div>
+            <strong>${p.label}</strong> ${p.enabled ? "" : `<span class="pill">Disattivato</span>`}
+            <div class="muted">${p.description}</div>
+          </div>
+        </div>
+      `).join("");
+
+      const awards = (state.cupAwards || []).filter(a => !a.revoked).slice().reverse();
+      el("cupAwardsList").innerHTML = awards.length
+        ? awards.map(a => {
+            const st = a.consumed ? "Usato" : (todayKey() > (a.expiresAtDayKey || "9999-99-99") ? "Scaduto" : `Valido fino al ${a.expiresAtDayKey}`);
+            return `<div class="list-item"><div><strong>${a.playerName}</strong> · <span class="pill">${a.prizeLabel}</span><div class="muted">${a.monthKey} · ${st}</div></div></div>`;
+          }).join("")
+        : `<div class="muted">Nessun premio assegnato.</div>`;
+
+      matchesEl.innerHTML = model.summaries.length
+        ? model.summaries.map(d => `
             <div class="list-item">
               <div>
                 <strong>${d.dayKey}</strong> <span class="pill">Riposo: ${d.byePlayer}</span>
                 <div class="muted" style="margin-top:4px;">${d.pairings.join(" · ") || "Nessuna coppia completa"}</div>
               </div>
             </div>
-          `).join("");
+          `).join("")
+        : `<div class="muted">Nessuna giornata disponibile.</div>`;
     }
 
     el("cupMonthFilter").addEventListener("change", () => {
       renderCupStandings(state.players || [], state.logs || []);
     });
-
-    function isLogExcludedFromAvg(logItem) {
-      if (logItem.excludeAvg !== undefined) return Boolean(logItem.excludeAvg);
-      return logItem.baseMode === "riposo";
-    }
 
     function computeDailyAverage(playerId, logs) {
       const byDay = new Map();
@@ -1134,9 +1329,16 @@
       selectedJobId = null;
       selectedComboModIds.clear();
       selectedGlobalModIds.clear();
+      selectedAwardId = null;
       el("logBloodDonation").checked = false;
       manualRows = [{ label: "", pts: 0 }];
       renderManualRows();
+    }
+
+    function getActiveTargetPlayerForLog() {
+      const myPlayer = getMyPlayer();
+      if (isAdmin) return (state.players || []).find(p => p.id === el("logPlayer").value) || myPlayer;
+      return myPlayer;
     }
 
     function computeFlow() {
@@ -1145,6 +1347,21 @@
       if (!baseItem) {
         return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
       }
+
+      const targetPlayer = getActiveTargetPlayerForLog();
+      const dayKey = el("logDayKey").value || todayKey();
+      const availableAwards = targetPlayer
+        ? getActiveAwardsForPlayer(targetPlayer.id, dayKey).filter(a => a.prizeType === "x2" || a.prizeType === "plus5")
+        : [];
+      const chosenAward = availableAwards.find(a => a.id === selectedAwardId) || null;
+
+      const calcWithAward = (baseSum, addSum) => {
+        const raw = baseSum + addSum;
+        if (!chosenAward) return raw;
+        if (chosenAward.prizeType === "x2") return raw * 2;
+        if (chosenAward.prizeType === "plus5") return raw + 5;
+        return raw;
+      };
 
       if (baseItem.kind !== "turno") {
         const bloodPts = Number(state.bloodDonationPts ?? 2);
@@ -1155,9 +1372,8 @@
         const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
         const manualList = getManualModsList();
 
-        const total =
-          Number(baseItem.pts || 0) +
-          (bloodActive ? bloodPts : 0) +
+        const baseSum = Number(baseItem.pts || 0) + (bloodActive ? bloodPts : 0);
+        const addSum =
           chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
           chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
           manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
@@ -1165,7 +1381,8 @@
         return {
           ready: true, showStep2: false, showStep3: false, showStep4: true,
           baseItem, task: null, job: null, comboList, chosenCombo, chosenGlobal, manualList,
-          bloodActive, bloodPts, total, comboLabel: baseItem.label
+          availableAwards, chosenAward,
+          bloodActive, bloodPts, total: calcWithAward(baseSum, addSum), comboLabel: baseItem.label
         };
       }
 
@@ -1189,10 +1406,8 @@
       const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
       const manualList = getManualModsList();
 
-      const total =
-        Number(baseItem.pts || 0) +
-        Number(task.pts || 0) +
-        Number(job?.pts || 0) +
+      const baseSum = Number(baseItem.pts || 0) + Number(task.pts || 0) + Number(job?.pts || 0);
+      const addSum =
         chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
         chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
         manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
@@ -1200,7 +1415,8 @@
       return {
         ready: true, showStep2: true, showStep3: !skipJobs, showStep4: true,
         baseItem, task, job, jobs, comboList, chosenCombo, chosenGlobal, manualList,
-        bloodActive: false, bloodPts: 0, total,
+        availableAwards, chosenAward,
+        bloodActive: false, bloodPts: 0, total: calcWithAward(baseSum, addSum),
         comboLabel: `${baseItem.label} · ${task.name}${job ? ` · ${job.name}` : ""}`
       };
     }
@@ -1210,7 +1426,6 @@
       el("step2Box").style.display = flow.showStep2 ? "block" : "none";
       el("step3Box").style.display = flow.showStep3 ? "block" : "none";
       el("step4Box").style.display = flow.showStep4 ? "block" : "none";
-
       if (!flow.showStep4) return flow;
 
       const isFerie = flow.baseItem?.kind === "ferie";
@@ -1222,6 +1437,25 @@
       el("riposoSection").style.display = isRiposo ? "block" : "none";
       if (isRiposo) el("riposoInfoText").textContent = `${flow.baseItem.label}: voce esclusa dalla media giornaliera.`;
       el("step4ComboLabel").textContent = flow.comboLabel || "";
+
+      const prizeWrap = el("prizeTurnWrap");
+      const prizeBox = el("prizeTurnButtons");
+      if (flow.availableAwards && flow.availableAwards.length) {
+        prizeWrap.style.display = "block";
+        prizeBox.innerHTML = flow.availableAwards.map(a => {
+          const active = selectedAwardId === a.id;
+          return `<button type="button" class="fixed-opt-btn ${active ? "active" : ""}" data-award-id="${a.id}">${a.prizeLabel} (scade ${a.expiresAtDayKey})</button>`;
+        }).join("");
+        prizeBox.querySelectorAll("[data-award-id]").forEach(btn => {
+          btn.onclick = () => {
+            selectedAwardId = selectedAwardId === btn.dataset.awardId ? null : btn.dataset.awardId;
+            calcPreview();
+          };
+        });
+      } else {
+        prizeWrap.style.display = "none";
+        prizeBox.innerHTML = "";
+      }
 
       const comboWrap = el("comboModsWrap");
       const comboBox = el("comboModsButtons");
@@ -1274,6 +1508,7 @@
       (flow.chosenCombo || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
       (flow.chosenGlobal || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
       (flow.manualList || []).forEach(m => parts.push(`${m.label || "Manuale"} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
+      if (flow.chosenAward) parts.push(`Premio ${flow.chosenAward.prizeLabel}`);
 
       el("logPreview").textContent = `Totale: ${flow.total >= 0 ? "+" : ""}${flow.total} pt`;
       el("logBreakdown").textContent = parts.join(" · ");
@@ -1290,9 +1525,7 @@
       el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
         btn.onclick = () => {
           selectedBaseId = btn.dataset.baseId;
-          selectedTaskId = null;
-          selectedJobId = null;
-          selectedComboModIds.clear();
+          selectedTaskId = null; selectedJobId = null; selectedComboModIds.clear();
           el("logBloodDonation").checked = false;
           renderLogWizard();
         };
@@ -1305,8 +1538,7 @@
       el("taskGrid").querySelectorAll("[data-task-id]").forEach(btn => {
         btn.onclick = () => {
           selectedTaskId = btn.dataset.taskId;
-          selectedJobId = null;
-          selectedComboModIds.clear();
+          selectedJobId = null; selectedComboModIds.clear();
           renderLogWizard();
         };
       });
@@ -1332,7 +1564,7 @@
       const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
       cardEl.querySelector(".cal-title").textContent = `Calendario · ${monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}`;
 
-      const targetPlayer = isAdmin ? (players.find(p => p.id === el("logPlayer").value) || getMyPlayer()) : getMyPlayer();
+      const targetPlayer = getActiveTargetPlayerForLog();
       const firstDow = (new Date(calYear, calMonth, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
       const today = todayKey();
@@ -1359,19 +1591,14 @@
         const dayLogs = logs.filter(l => extractDayKey(l) === dk);
         const mineHas = targetPlayer && dayLogs.some(l => l.playerId === targetPlayer.id);
         const isMissing = targetPlayer && dk <= today && !mineHas;
-        const cls = [
-          "cal-day",
-          dk === selectedCalDayKey ? "selected" : "",
-          mineHas ? "has-log" : "",
-          isMissing ? "missing" : ""
-        ].filter(Boolean).join(" ");
+        const cls = ["cal-day", dk === selectedCalDayKey ? "selected" : "", mineHas ? "has-log" : "", isMissing ? "missing" : ""].filter(Boolean).join(" ");
         const tag = mineHas ? `${dayLogs.filter(l => l.playerId === targetPlayer.id).reduce((s, x) => s + Number(x.points || 0), 0)}pt` : (isMissing ? "Manca" : (dayLogs.length ? `${dayLogs.length} reg` : "—"));
         html += `<button type="button" class="${cls}" data-cal-day="${dk}"><span class="cal-num">${d}</span><span class="cal-tag">${tag}</span></button>`;
       }
       cardEl.querySelector(".cal-body").innerHTML = html;
 
       const dayLogs = logs.filter(l => extractDayKey(l) === selectedCalDayKey);
-      const lockMsg = isAdmin ? "Admin: modifica/inserimento sempre sbloccati" : `Utente: modifica consentita solo entro ${LOCK_HOURS}h dal caricamento`;
+      const lockMsg = isAdmin ? "Admin: modifica/inserimento sempre sbloccati" : `Utente: modifica consentita solo entro ${LOCK_HOURS}h (turni con premio bloccati)`;
       cardEl.querySelector(".cal-detail").innerHTML = `
         <div class="list-item" style="margin-bottom:6px;">
           <div><strong>Giorno ${selectedCalDayKey}</strong><div class="muted">${lockMsg}</div></div>
@@ -1379,22 +1606,16 @@
         </div>
         ${dayLogs.length ? dayLogs.map(l => {
           const canMod = canModifyLog(l);
+          const lockedPrize = hasLockedPrize(l);
           const ageTxt = l.createdAtMs ? `${Math.floor((Date.now() - l.createdAtMs) / 3600000)}h fa` : "storico";
-          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
+          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"} ${lockedPrize ? `<span class="pill">Premio</span>` : ""} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
         }).join("") : `<div class="muted">Nessuna registrazione in questa data.</div>`}
       `;
 
       cardEl.querySelector(".cal-prev").onclick = () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } render(); };
       cardEl.querySelector(".cal-next").onclick = () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } render(); };
-      cardEl.querySelectorAll("[data-cal-day]").forEach(btn => btn.onclick = () => {
-        selectedCalDayKey = btn.dataset.calDay;
-        el("logDayKey").value = selectedCalDayKey;
-        render();
-      });
-      cardEl.querySelectorAll(".cal-go-log").forEach(btn => btn.onclick = () => {
-        el("logDayKey").value = selectedCalDayKey;
-        document.querySelector('[data-tab="log"]').click();
-      });
+      cardEl.querySelectorAll("[data-cal-day]").forEach(btn => btn.onclick = () => { selectedCalDayKey = btn.dataset.calDay; el("logDayKey").value = selectedCalDayKey; render(); });
+      cardEl.querySelectorAll(".cal-go-log").forEach(btn => btn.onclick = () => { el("logDayKey").value = selectedCalDayKey; document.querySelector('[data-tab="log"]').click(); });
       bindDeleteLogButtons(cardEl);
     }
 
@@ -1403,7 +1624,10 @@
         btn.onclick = async () => {
           const target = state.logs.find(x => x.id === btn.dataset.delLog);
           if (!target || !canModifyLog(target)) {
-            return alert(`Blocco ${LOCK_HOURS} ore attivo: solo l'Admin può rimuovere o modificare questa voce.`);
+            return alert(hasLockedPrize(target) ? "Turno con premio bloccato: solo l'Admin può rimuoverlo." : `Blocco ${LOCK_HOURS} ore attivo.`);
+          }
+          if (target.appliedAwardId) {
+            state.cupAwards = (state.cupAwards || []).map(a => a.id === target.appliedAwardId ? { ...a, consumed: false } : a);
           }
           state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
           await saveState();
@@ -1434,9 +1658,7 @@
 
     function renderAdminJobsSection(tasks) {
       const prevTaskId = el("jobTaskSelect").value;
-      el("jobTaskSelect").innerHTML = tasks.length
-        ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
-        : `<option value="">Nessuna mansione</option>`;
+      el("jobTaskSelect").innerHTML = tasks.length ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("") : `<option value="">Nessuna mansione</option>`;
       if (tasks.some(t => t.id === prevTaskId)) el("jobTaskSelect").value = prevTaskId;
 
       const activeTask = tasks.find(t => t.id === el("jobTaskSelect").value) || null;
@@ -1446,32 +1668,18 @@
         : activeTask.skipJobs
           ? `<div class="muted">Questa mansione ha attivo "Salta Step 3".</div>`
           : jobs.length
-            ? jobs.map(j => `
-                <div class="list-item">
-                  <span><strong>${j.name}</strong> (${Number(j.pts || 0) >= 0 ? "+" : ""}${Number(j.pts || 0)} pt)</span>
-                  <div class="actions-inline">
-                    <button type="button" class="secondary mini-btn" data-edit-job="${j.id}">Modifica</button>
-                    <button type="button" class="danger mini-btn" data-del-job="${j.id}">Elimina</button>
-                  </div>
-                </div>
-              `).join("")
+            ? jobs.map(j => `<div class="list-item"><span><strong>${j.name}</strong> (${Number(j.pts || 0) >= 0 ? "+" : ""}${Number(j.pts || 0)} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-job="${j.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-job="${j.id}">Elimina</button></div></div>`).join("")
             : `<div class="muted">Nessun lavoro collegato a ${activeTask.name}.</div>`;
 
       document.querySelectorAll("[data-edit-job]").forEach(btn => btn.onclick = () => {
         if (!activeTask) return;
         const j = activeTask.jobs.find(x => x.id === btn.dataset.editJob); if (!j) return;
-        editingJobId = j.id;
-        el("jobItemName").value = j.name;
-        el("jobItemPts").value = Number(j.pts || 0);
-        el("btnSaveJobForTask").textContent = "Aggiorna";
-        el("btnCancelEditJob").style.display = "block";
+        editingJobId = j.id; el("jobItemName").value = j.name; el("jobItemPts").value = Number(j.pts || 0);
+        el("btnSaveJobForTask").textContent = "Aggiorna"; el("btnCancelEditJob").style.display = "block";
       });
       document.querySelectorAll("[data-del-job]").forEach(btn => btn.onclick = async () => {
         if (!activeTask) return;
-        state.tasks = getTasks().map(t => t.id === activeTask.id
-          ? { ...t, jobs: t.jobs.filter(x => x.id !== btn.dataset.delJob) }
-          : t
-        );
+        state.tasks = getTasks().map(t => t.id === activeTask.id ? { ...t, jobs: t.jobs.filter(x => x.id !== btn.dataset.delJob) } : t);
         if (editingJobId === btn.dataset.delJob) el("btnCancelEditJob").click();
         await saveState();
       });
@@ -1514,6 +1722,64 @@
       });
     }
 
+    function renderAdminPrizes(players, logs) {
+      const catalog = getPrizeCatalog();
+      el("adminPrizeCatalog").innerHTML = catalog.map(p => `
+        <div class="list-item">
+          <div>
+            <strong>${p.label}</strong> <span class="muted">(${p.type})</span>
+            <div class="muted">${p.description}</div>
+          </div>
+          <button type="button" class="secondary mini-btn" data-toggle-prize="${p.id}">${p.enabled ? "Disattiva" : "Attiva"}</button>
+        </div>
+      `).join("");
+      el("adminPrizeCatalog").querySelectorAll("[data-toggle-prize]").forEach(btn => {
+        btn.onclick = async () => {
+          state.prizeCatalog = getPrizeCatalog().map(p => p.id === btn.dataset.togglePrize ? { ...p, enabled: !p.enabled } : p);
+          await saveState();
+        };
+      });
+
+      const months = Array.from(new Set(logs.map(extractDayKey).filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk)).map(dk => dk.slice(0, 7)))).sort().reverse();
+      const prevM = el("adminAwardMonthSelect").value;
+      el("adminAwardMonthSelect").innerHTML = months.length ? months.map(m => `<option value="${m}">${m}</option>`).join("") : `<option value="${todayKey().slice(0, 7)}">${todayKey().slice(0, 7)}</option>`;
+      if (months.includes(prevM)) el("adminAwardMonthSelect").value = prevM;
+
+      const prevP = el("adminAwardPlayerSelect").value;
+      el("adminAwardPlayerSelect").innerHTML = players.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      if (players.some(p => p.id === prevP)) el("adminAwardPlayerSelect").value = prevP;
+
+      const prevPr = el("adminAwardPrizeSelect").value;
+      el("adminAwardPrizeSelect").innerHTML = catalog.map(p => `<option value="${p.id}">${p.label}</option>`).join("");
+      if (catalog.some(p => p.id === prevPr)) el("adminAwardPrizeSelect").value = prevPr;
+
+      const awards = (state.cupAwards || []).slice().reverse();
+      el("adminCupAwardsList").innerHTML = awards.length ? awards.map(a => `
+        <div class="list-item">
+          <div>
+            <strong>${a.playerName}</strong> · ${a.prizeLabel} (${a.monthKey})
+            <div class="muted">${a.revoked ? "Annullato" : (a.consumed ? "Consumato" : `Scade ${a.expiresAtDayKey}`)}</div>
+          </div>
+          <div class="actions-inline">
+            ${!a.revoked ? `<button type="button" class="danger mini-btn" data-revoke-award="${a.id}">Annulla</button>` : `<button type="button" class="secondary mini-btn" data-restore-award="${a.id}">Ripristina</button>`}
+          </div>
+        </div>
+      `).join("") : `<div class="muted">Nessun premio assegnato.</div>`;
+
+      el("adminCupAwardsList").querySelectorAll("[data-revoke-award]").forEach(btn => {
+        btn.onclick = async () => {
+          state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.revokeAward ? { ...a, revoked: true } : a);
+          await saveState();
+        };
+      });
+      el("adminCupAwardsList").querySelectorAll("[data-restore-award]").forEach(btn => {
+        btn.onclick = async () => {
+          state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.restoreAward ? { ...a, revoked: false } : a);
+          await saveState();
+        };
+      });
+    }
+
     function render() {
       if (state.headerStickerUrl) {
         el("headerStickerImg").src = state.headerStickerUrl;
@@ -1523,15 +1789,12 @@
         el("headerStickerBox").classList.remove("show");
       }
 
-      if (document.activeElement !== el("cupNameInput")) {
-        el("cupNameInput").value = state.cupName || "Trofeo Coppa";
-      }
+      if (document.activeElement !== el("cupNameInput")) el("cupNameInput").value = state.cupName || "Trofeo Coppa";
       el("cupTestAllDaysCheckbox").checked = Boolean(state.cupTestAllDays);
 
       el("authInfo").textContent = currentUser ? `Connesso come ${currentUser.displayName || currentUser.email}` : "Non hai ancora effettuato l'accesso con Google.";
       el("btnGoogleLogin").style.display = currentUser ? "none" : "inline-block";
       el("btnGoogleLogout").style.display = currentUser ? "inline-block" : "none";
-
       el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
 
       const baseItems = getBaseItems();
@@ -1541,24 +1804,13 @@
       const globalMods = getGlobalModifiers();
       const myPlayer = getMyPlayer();
 
-      const selectedCupIds = Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length
-        ? new Set(state.cupPlayerIds)
-        : new Set(players.map(p => p.id));
-
+      const selectedCupIds = Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length ? new Set(state.cupPlayerIds) : new Set(players.map(p => p.id));
       el("adminCupPlayers").innerHTML = players.length
-        ? players.map(p => `
-            <label class="check" style="margin-bottom:6px;">
-              <input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} />
-              <span>${p.name}</span>
-            </label>
-          `).join("")
+        ? players.map(p => `<label class="check" style="margin-bottom:6px;"><input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} /><span>${p.name}</span></label>`).join("")
         : `<div class="muted">Nessun giocatore nell'app: la Coppa userà l'elenco predefinito di 9 nomi.</div>`;
-
       el("adminCupPlayers").querySelectorAll("[data-cup-player]").forEach(chk => {
         chk.onchange = async () => {
-          const next = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked"))
-            .map(i => i.dataset.cupPlayer);
-          state.cupPlayerIds = next;
+          state.cupPlayerIds = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked")).map(i => i.dataset.cupPlayer);
           await saveState();
         };
       });
@@ -1570,8 +1822,16 @@
           : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
       el("createPlayerRow").style.display = (!currentUser || myPlayer) ? "none" : "grid";
       el("myProfileEditBox").style.display = (currentUser && myPlayer) ? "block" : "none";
-      if (myPlayer && document.activeElement !== el("myRenameInput")) {
-        el("myRenameInput").value = myPlayer.name;
+      if (myPlayer && document.activeElement !== el("myRenameInput")) el("myRenameInput").value = myPlayer.name;
+
+      // Premio 🌟 attivo per il giocatore
+      const today = todayKey();
+      const myStarAwards = myPlayer ? getActiveAwardsForPlayer(myPlayer.id, today).filter(a => a.prizeType === "star") : [];
+      if (myPlayer && myStarAwards.length) {
+        el("myStarRewardCard").style.display = "block";
+        el("myStarRewardInfo").textContent = `Hai 🌟 disponibile (scade il ${myStarAwards[0].expiresAtDayKey}). Puoi usarlo ora per agganciare chi ti precede o attivare lo scudo.`;
+      } else {
+        el("myStarRewardCard").style.display = "none";
       }
 
       el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
@@ -1585,19 +1845,20 @@
         el("logPlayerChip").textContent = myPlayer ? `Giocatore: ${myPlayer.name}` : (currentUser ? "Crea prima il tuo giocatore nella scheda Classifica" : "Accedi con Google per collegare il tuo giocatore");
       }
 
-      const scores = Object.fromEntries(players.map(p => [p.id, 0]));
-      logs.forEach(l => { if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0); });
-      const ranked = [...players].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
+      const { totals } = computeChampionshipTotals(players, logs);
+      const activeShields = getActiveShieldPlayerIds(today);
+      const ranked = [...players].sort((a, b) => (totals[b.id] || 0) - (totals[a.id] || 0));
 
       el("statPlayers").textContent = players.length;
       el("statLogs").textContent = logs.length;
       el("statLeader").textContent = ranked[0] ? ranked[0].name.split(" ")[0] : "-";
 
       el("rankList").innerHTML = ranked.length ? ranked.map((p, i) => {
-        const pts = scores[p.id] || 0;
+        const pts = totals[p.id] || 0;
         const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
+        const shieldBadge = activeShields.has(p.id) ? `<span class="pill shield">🛡️ Scudo</span>` : "";
         const { avg, days } = computeDailyAverage(p.id, logs);
-        return `<div class="list-item"><div class="player-row">${renderRankBadge(i)}<div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
+        return `<div class="list-item"><div class="player-row">${renderRankBadge(i)}<div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>${p.name}</strong><span class="muted">${mine}</span> ${shieldBadge}</div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
       }).join("") : `<div class="muted">Nessun giocatore.</div>`;
 
       renderLogWizard();
@@ -1605,20 +1866,18 @@
       el("historyList").innerHTML = logs.length ? [...logs].reverse().map(l => {
         const dk = extractDayKey(l);
         const canMod = canModifyLog(l);
-        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">48h</span>`}</div></div>`;
+        const lockedPrize = hasLockedPrize(l);
+        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"} ${lockedPrize ? `<span class="pill">Premio</span>` : ""}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">${lockedPrize ? "Premio" : "48h"}</span>`}</div></div>`;
       }).join("") : `<div class="muted">Nessuna registrazione.</div>`;
       bindDeleteLogButtons(el("historyList"));
 
       renderMonths(players, logs);
       renderCupStandings(players, logs);
+      renderAdminPrizes(players, logs);
       renderCalendarCard(calRank, players, logs);
       renderCalendarCard(calLog, players, logs);
 
-      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `
-        <div class="list-item">
-          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Lavori: ${t.jobs.map(j => `${j.name} (${j.pts >= 0 ? "+" : ""}${j.pts})`).join(", ") || "—"}`}</div></div>
-        </div>
-      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Lavori: ${t.jobs.map(j => `${j.name} (${j.pts >= 0 ? "+" : ""}${j.pts})`).join(", ") || "—"}`}</div></div></div>`).join("") : `<div class="muted">Nessuna mansione.</div>`;
 
       const bloodPts = Number(state.bloodDonationPts ?? 2);
       el("rulesMods").innerHTML = `
@@ -1627,41 +1886,18 @@
         ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
       `;
 
-      el("adminBaseItems").innerHTML = baseItems.map(b => `
-        <div class="list-item">
-          <div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div>
-          <div class="actions-inline">
-            <button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button>
-            <button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button>
-          </div>
-        </div>
-      `).join("");
-
-      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `
-        <div class="list-item">
-          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `${t.jobs.length} lavori`}</div></div>
-          <div class="actions-inline">
-            <button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button>
-            <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
-          </div>
-        </div>
-      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+      el("adminBaseItems").innerHTML = baseItems.map(b => `<div class="list-item"><div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button></div></div>`).join("");
+      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `<div class="list-item"><div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `${t.jobs.length} lavori`}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessuna mansione.</div>`;
 
       renderAdminJobsSection(tasks);
       renderAdminComboSelectors(baseItems, tasks);
 
-      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `
-        <div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>
-      `).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
-
-      el("adminPlayers").innerHTML = players.map(p => `
-        <div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>
-      `).join("");
+      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `<div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>`).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
+      el("adminPlayers").innerHTML = players.map(p => `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>`).join("");
 
       document.querySelectorAll("[data-edit-base]").forEach(btn => btn.onclick = () => {
         const b = baseItems.find(x => x.id === btn.dataset.editBase); if (!b) return;
-        editingBaseItemId = b.id;
-        el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
+        editingBaseItemId = b.id; el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
         el("btnSaveBaseItem").textContent = "Aggiorna Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "block";
       });
       document.querySelectorAll("[data-del-base]").forEach(btn => btn.onclick = async () => {
@@ -1672,8 +1908,7 @@
       });
       document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
         const t = tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
-        editingTaskId = t.id;
-        el("taskName").value = t.name; el("taskPts").value = t.pts; el("taskSkipJobs").checked = t.skipJobs;
+        editingTaskId = t.id; el("taskName").value = t.name; el("taskPts").value = t.pts; el("taskSkipJobs").checked = t.skipJobs;
         el("btnAddTask").textContent = "Aggiorna Mansione"; el("btnCancelEditTask").style.display = "block";
       });
       document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
@@ -1683,8 +1918,7 @@
       });
       document.querySelectorAll("[data-edit-gmod]").forEach(btn => btn.onclick = () => {
         const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod); if (!m) return;
-        editingGlobalModId = m.id;
-        el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
+        editingGlobalModId = m.id; el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
         el("btnAddGlobalMod").textContent = "Aggiorna"; el("btnCancelEditGlobalMod").style.display = "block";
       });
       document.querySelectorAll("[data-del-gmod]").forEach(btn => btn.onclick = async () => {
@@ -1699,22 +1933,134 @@
       });
     }
 
-    // Profilo utente
-    el("btnRenameMyPlayer").onclick = async () => {
-      const mine = getMyPlayer();
-      if (!currentUser || !mine) return;
-      const newName = el("myRenameInput").value.trim();
-      if (!newName) return alert("Inserisci un nome valido.");
-      state.players = (state.players || []).map(p => p.id === mine.id ? { ...p, name: newName } : p);
-      state.logs = (state.logs || []).map(l => l.playerId === mine.id ? { ...l, playerName: newName } : l);
+    // Uso premio 🌟
+    el("btnUseStarReward").onclick = async () => {
+      const myPlayer = getMyPlayer();
+      if (!currentUser || !myPlayer) return;
+      const today = todayKey();
+      const award = getActiveAwardsForPlayer(myPlayer.id, today).find(a => a.prizeType === "star");
+      if (!award) return alert("Nessun premio 🌟 attivo.");
+
+      const { totals } = computeChampionshipTotals(state.players || [], state.logs || []);
+      const activeShields = getActiveShieldPlayerIds(today);
+      const ranked = [...(state.players || [])].sort((a, b) => (totals[b.id] || 0) - (totals[a.id] || 0));
+      const idx = ranked.findIndex(p => p.id === myPlayer.id);
+      const myPts = totals[myPlayer.id] || 0;
+      const topPts = ranked[0] ? (totals[ranked[0].id] || 0) : myPts;
+
+      // Caso 1: primo a pari merito -> scudo per tutti i giocatori a pari merito al 1°
+      if (idx === 0 || myPts === topPts) {
+        const tiedLeaders = ranked.filter(p => (totals[p.id] || 0) === topPts);
+        const exp = addDaysKey(today, 7);
+        state.starShields = [
+          ...(state.starShields || []),
+          ...tiedLeaders.map(p => ({ id: "sh_" + Date.now() + "_" + p.id, playerId: p.id, expiresAtDayKey: exp, consumed: false }))
+        ];
+        state.cupAwards = (state.cupAwards || []).map(a => a.id === award.id ? { ...a, consumed: true } : a);
+        await saveState();
+        return alert("Scudo 🛡️ attivato per la testa della classifica!");
+      }
+
+      // Caso 2: aggancia il giocatore immediatamente sopra
+      const targetAbove = ranked[idx - 1];
+      const delta = Math.max(0, (totals[targetAbove.id] || 0) - myPts);
+      state.cupAwards = (state.cupAwards || []).map(a => a.id === award.id ? { ...a, consumed: true } : a);
+
+      if (activeShields.has(targetAbove.id)) {
+        state.starShields = (state.starShields || []).map(s => s.playerId === targetAbove.id ? { ...s, consumed: true } : s);
+        await saveState();
+        return alert(`${targetAbove.name} aveva lo scudo 🛡️! Il tuo 🌟 è stato bloccato e consumato.`);
+      }
+
+      state.starAdjustments = [
+        ...(state.starAdjustments || []),
+        { id: "sa_" + Date.now(), playerId: myPlayer.id, delta, targetPlayerName: targetAbove.name, awardId: award.id, revoked: false }
+      ];
       await saveState();
-      alert("Nome giocatore aggiornato!");
+      alert(`Hai agganciato ${targetAbove.name} (+${delta} pt)!`);
     };
 
+    // Admin assegnazione premi
+    el("btnAdminAssignAward").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const monthKey = el("adminAwardMonthSelect").value || todayKey().slice(0, 7);
+      const playerId = el("adminAwardPlayerSelect").value;
+      const prizeId = el("adminAwardPrizeSelect").value;
+      const player = (state.players || []).find(p => p.id === playerId);
+      const prize = getPrizeCatalog().find(p => p.id === prizeId);
+      if (!player || !prize) return alert("Seleziona giocatore e premio.");
+
+      const assignedDay = todayKey();
+      state.cupAwards = [
+        ...(state.cupAwards || []),
+        {
+          id: "aw_" + Date.now(),
+          monthKey,
+          playerId: player.id,
+          playerName: player.name,
+          prizeId: prize.id,
+          prizeType: prize.type,
+          prizeLabel: prize.label,
+          assignedDayKey: assignedDay,
+          expiresAtDayKey: addDaysKey(assignedDay, 7),
+          consumed: false,
+          revoked: false,
+          autoAssigned: false
+        }
+      ];
+      await saveState();
+      alert("Premio assegnato.");
+    };
+
+    el("btnAdminAutoAwardPrevMonth").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const now = new Date();
+      const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevMonthKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+      const model = computeCupModel(state.players || [], state.logs || [], prevMonthKey);
+      if (!model.ranking.length || model.ranking[0][1].matches === 0) return alert("Nessun match nel mese precedente.");
+
+      const winnerName = model.ranking[0][0];
+      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === winnerName.toLowerCase());
+      if (!winnerObj) return alert("Vincitore non trovato tra i giocatori.");
+
+      const enabledPrizes = getPrizeCatalog().filter(p => p.enabled);
+      if (!enabledPrizes.length) return alert("Nessun premio attivo.");
+      const picked = enabledPrizes[Math.floor(Math.random() * enabledPrizes.length)];
+      const assignedDay = todayKey();
+
+      state.cupAwards = [
+        ...(state.cupAwards || []),
+        {
+          id: "aw_" + Date.now(),
+          monthKey: prevMonthKey,
+          playerId: winnerObj.id,
+          playerName: winnerObj.name,
+          prizeId: picked.id,
+          prizeType: picked.type,
+          prizeLabel: picked.label,
+          assignedDayKey: assignedDay,
+          expiresAtDayKey: addDaysKey(assignedDay, 7),
+          consumed: false,
+          revoked: false,
+          autoAssigned: true
+        }
+      ];
+      await saveState();
+      alert(`Assegnato ${picked.label} a ${winnerObj.name} per ${prevMonthKey}.`);
+    };
+
+    // Profilo utente
+    el("btnRenameMyPlayer").onclick = async () => {
+      const mine = getMyPlayer(); if (!currentUser || !mine) return;
+      const newName = el("myRenameInput").value.trim(); if (!newName) return alert("Inserisci un nome valido.");
+      state.players = (state.players || []).map(p => p.id === mine.id ? { ...p, name: newName } : p);
+      state.logs = (state.logs || []).map(l => l.playerId === mine.id ? { ...l, playerName: newName } : l);
+      await saveState(); alert("Nome giocatore aggiornato!");
+    };
     el("btnPickMyAvatar").onclick = () => { if (!currentUser || !getMyPlayer()) return; el("myAvatarFile").click(); };
     el("myAvatarFile").onchange = async (e) => {
       const f = e.target.files?.[0]; const mine = getMyPlayer(); if (!f || !mine) return;
-      const dataUrl = await fileToCompressedDataUrl(f, 240, 0.78);
       state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: dataUrl } : p);
       await saveState(); e.target.value = "";
     };
@@ -1724,7 +2070,7 @@
       await saveState();
     };
 
-    // Header sticker Admin
+    // Header sticker & Coppa Admin
     el("btnPickSticker").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("headerStickerFile").click(); };
     el("headerStickerFile").onchange = async (e) => {
       const f = e.target.files?.[0]; if (!f || !isAdmin) return;
@@ -1733,13 +2079,10 @@
     };
     el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
 
-    // Coppa Admin
     el("btnSaveCupName").onclick = async () => {
       if (!isAdmin) return alert("Solo Admin.");
-      const name = el("cupNameInput").value.trim() || "Trofeo Coppa";
-      state.cupName = name;
-      await saveState();
-      alert("Nome Coppa aggiornato.");
+      state.cupName = el("cupNameInput").value.trim() || "Trofeo Coppa";
+      await saveState(); alert("Nome Coppa aggiornato.");
     };
     el("btnPickCupImage").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("cupImageFile").click(); };
     el("cupImageFile").onchange = async (e) => {
@@ -1780,8 +2123,7 @@
 
     el("btnSaveLog").onclick = async () => {
       if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare.");
-      const myPlayer = getMyPlayer();
-      const player = isAdmin ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer) : myPlayer;
+      const player = getActiveTargetPlayerForLog();
       if (!player) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
       const flow = computeFlow();
       if (!flow.ready) return alert("Completa i passaggi richiesti prima di salvare.");
@@ -1791,6 +2133,11 @@
       const summary = flow.baseItem.kind === "turno"
         ? `${flow.baseItem.label} · ${flow.task.name}${flow.job ? ` · ${flow.job.name}` : ""}`
         : flow.baseItem.label;
+
+      const appliedAwardId = flow.chosenAward ? flow.chosenAward.id : "";
+      if (appliedAwardId) {
+        state.cupAwards = (state.cupAwards || []).map(a => a.id === appliedAwardId ? { ...a, consumed: true } : a);
+      }
 
       state.logs.push({
         id: "l_" + Date.now(),
@@ -1806,11 +2153,13 @@
         taskName: flow.task ? flow.task.name : flow.baseItem.label,
         jobId: flow.job ? flow.job.id : "",
         jobName: flow.job ? flow.job.name : "",
-        summary,
+        summary: flow.chosenAward ? `${summary} · ${flow.chosenAward.prizeLabel}` : summary,
         bloodDonation: Boolean(flow.bloodActive),
         comboMods: flow.chosenCombo || [],
         globalMods: flow.chosenGlobal || [],
         manualMods: flow.manualList || [],
+        appliedAwardId,
+        prizeIds: appliedAwardId ? [appliedAwardId] : [],
         points: flow.total,
         dayKey,
         date: now.toLocaleString("it-IT")
@@ -1843,8 +2192,7 @@
       const payload = { label, pts: Number(el("baseItemPts").value || 0), kind: el("baseItemKind").value, excludeAvg: el("baseItemExcludeAvg").checked };
       const cur = getBaseItems();
       state.baseItems = editingBaseItemId ? cur.map(b => b.id === editingBaseItemId ? { ...b, ...payload } : b) : [...cur, { id: "b_" + Date.now(), ...payload }];
-      el("btnCancelEditBaseItem").click();
-      await saveState();
+      el("btnCancelEditBaseItem").click(); await saveState();
     };
 
     el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
@@ -1855,44 +2203,20 @@
     };
     el("btnAddTask").onclick = async () => {
       const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
-      const skipJobs = el("taskSkipJobs").checked;
-      const pts = Number(el("taskPts").value || 0);
+      const skipJobs = el("taskSkipJobs").checked; const pts = Number(el("taskPts").value || 0);
       const cur = getTasks();
-      state.tasks = editingTaskId
-        ? cur.map(t => t.id === editingTaskId ? { ...t, name, pts, skipJobs, jobs: skipJobs ? [] : t.jobs } : t)
-        : [...cur, { id: "m_" + Date.now(), name, pts, skipJobs, jobs: [] }];
-      el("btnCancelEditTask").click();
-      await saveState();
+      state.tasks = editingTaskId ? cur.map(t => t.id === editingTaskId ? { ...t, name, pts, skipJobs, jobs: skipJobs ? [] : t.jobs } : t) : [...cur, { id: "m_" + Date.now(), name, pts, skipJobs, jobs: [] }];
+      el("btnCancelEditTask").click(); await saveState();
     };
-    el("btnSeedTasks").onclick = async () => {
-      if (!confirm("Ripristinare Mansioni e Lavori base?")) return;
-      state.tasks = structuredClone(DEFAULT_TASKS);
-      await saveState();
-    };
+    el("btnSeedTasks").onclick = async () => { if (!confirm("Ripristinare Mansioni e Lavori base?")) return; state.tasks = structuredClone(DEFAULT_TASKS); await saveState(); };
 
-    el("jobTaskSelect").addEventListener("change", () => {
-      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0; el("btnCancelEditJob").style.display = "none";
-      renderAdminJobsSection(getTasks());
-    });
-    el("btnCancelEditJob").onclick = () => {
-      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0;
-      el("btnSaveJobForTask").textContent = "Salva"; el("btnCancelEditJob").style.display = "none";
-    };
+    el("jobTaskSelect").addEventListener("change", () => { editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0; el("btnCancelEditJob").style.display = "none"; renderAdminJobsSection(getTasks()); });
+    el("btnCancelEditJob").onclick = () => { editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0; el("btnSaveJobForTask").textContent = "Salva"; el("btnCancelEditJob").style.display = "none"; };
     el("btnSaveJobForTask").onclick = async () => {
-      const taskId = el("jobTaskSelect").value;
-      const name = el("jobItemName").value.trim();
-      const pts = Number(el("jobItemPts").value || 0);
-      if (!taskId) return alert("Seleziona una mansione.");
-      if (!name) return alert("Inserisci il nome del lavoro.");
-      state.tasks = getTasks().map(t => {
-        if (t.id !== taskId) return t;
-        const jobs = editingJobId
-          ? t.jobs.map(j => j.id === editingJobId ? { ...j, name, pts } : j)
-          : [...t.jobs, { id: "j_" + Date.now(), name, pts }];
-        return { ...t, skipJobs: false, jobs };
-      });
-      el("btnCancelEditJob").click();
-      await saveState();
+      const taskId = el("jobTaskSelect").value; const name = el("jobItemName").value.trim(); const pts = Number(el("jobItemPts").value || 0);
+      if (!taskId) return alert("Seleziona una mansione."); if (!name) return alert("Inserisci il nome del lavoro.");
+      state.tasks = getTasks().map(t => t.id !== taskId ? t : { ...t, skipJobs: false, jobs: editingJobId ? t.jobs.map(j => j.id === editingJobId ? { ...j, name, pts } : j) : [...t.jobs, { id: "j_" + Date.now(), name, pts }] });
+      el("btnCancelEditJob").click(); await saveState();
     };
 
     el("comboBaseSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
@@ -1900,31 +2224,22 @@
     el("comboJobSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
 
     el("btnAddComboMod").onclick = async () => {
-      const label = el("comboModLabel").value.trim();
-      const pts = Number(el("comboModPts").value || 0);
+      const label = el("comboModLabel").value.trim(); const pts = Number(el("comboModPts").value || 0);
       if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
-      const baseId = el("comboBaseSelect").value || "";
-      const taskId = el("comboTaskSelect").value || "";
-      const jobId = el("comboJobSelect").value || "";
-      const key = makeComboKey(baseId, taskId, jobId);
+      const key = makeComboKey(el("comboBaseSelect").value || "", el("comboTaskSelect").value || "", el("comboJobSelect").value || "");
       const cur = Array.isArray(state.comboMods?.[key]) ? state.comboMods[key] : [];
       state.comboMods = { ...(state.comboMods || {}), [key]: [...cur, { id: "cm_" + Date.now(), label, pts }] };
-      el("comboModLabel").value = ""; el("comboModPts").value = 0;
-      await saveState();
+      el("comboModLabel").value = ""; el("comboModPts").value = 0; await saveState();
     };
 
-    el("btnCancelEditGlobalMod").onclick = () => {
-      editingGlobalModId = null; el("globalModLabel").value = ""; el("globalModPts").value = 0;
-      el("btnAddGlobalMod").textContent = "Salva"; el("btnCancelEditGlobalMod").style.display = "none";
-    };
+    el("btnCancelEditGlobalMod").onclick = () => { editingGlobalModId = null; el("globalModLabel").value = ""; el("globalModPts").value = 0; el("btnAddGlobalMod").textContent = "Salva"; el("btnCancelEditGlobalMod").style.display = "none"; };
     el("btnAddGlobalMod").onclick = async () => {
       const label = el("globalModLabel").value.trim(); const pts = Number(el("globalModPts").value || 0);
       if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
       if (!Array.isArray(state.modifiers)) state.modifiers = [];
       if (editingGlobalModId) state.modifiers = state.modifiers.map(m => m.id === editingGlobalModId ? { ...m, label, pts } : m);
       else state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
-      el("btnCancelEditGlobalMod").click();
-      await saveState();
+      el("btnCancelEditGlobalMod").click(); await saveState();
     };
 
     el("btnAddPlayer").onclick = async () => {
@@ -1935,11 +2250,8 @@
       el("newPlayerName").value = ""; await saveState();
     };
 
-    el("btnChangePin").onclick = async () => {
-      const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre.");
-      state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato.");
-    };
-    el("btnResetPoints").onclick = async () => { if (!confirm("Azzerare punti e storico?")) return; state.logs = []; await saveState(); };
+    el("btnChangePin").onclick = async () => { const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre."); state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato."); };
+    el("btnResetPoints").onclick = async () => { if (!confirm("Azzerare punti e storico?")) return; state.logs = []; state.starAdjustments = []; state.starShields = []; await saveState(); };
     el("btnWipeDb").onclick = async () => { if (!confirm("Svuotare mansioni e storico?")) return; state.tasks = []; state.logs = []; await saveState(); };
 
     renderManualRows();
@@ -1949,11 +2261,12 @@
     try {
       const snap = await getDoc(stateRef);
       if (!snap.exists()) await setDoc(stateRef, DEFAULT_STATE);
-      onSnapshot(stateRef, (docSnap) => {
+      onSnapshot(stateRef, async (docSnap) => {
         if (docSnap.exists()) {
           state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
           clearError();
           render();
+          await maybeAutoAwardPreviousMonth();
         }
       }, (err) => showError(err.message));
     } catch (err) { showError(err.message); }
