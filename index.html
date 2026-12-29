@@ -159,7 +159,7 @@
     .nav {
       position: fixed; left: 0; right: 0; top: 0;
       background: rgba(7, 17, 31, 0.96); border-bottom: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 2px; z-index: 30;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 2px; z-index: 30;
     }
     .nav button {
       margin: 0; padding: 8px 2px; background: transparent; color: var(--muted);
@@ -204,10 +204,11 @@
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" class="active-check" data-tab="log">Registra</button>
+    <button type="button" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="months">Mesi</button>
+    <button type="button" data-tab="cup">Coppa</button>
     <button type="button" data-tab="admin">Admin</button>
   </nav>
 
@@ -389,6 +390,26 @@
       </div>
     </section>
 
+    <section id="tab-cup" class="tab">
+      <div class="card">
+        <h2>Classifica Trofeo Coppa</h2>
+        <p class="muted">
+          Turni considerati: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).
+          Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti del mese.
+        </p>
+        <div class="row2" style="align-items:center;">
+          <label for="cupMonthFilter" style="margin:0;">Mese Coppa</label>
+          <select id="cupMonthFilter"></select>
+        </div>
+        <div id="cupByeBanner" class="actions-inline" style="margin-top:10px;"></div>
+        <div id="cupStandingsList" class="muted" style="margin-top:10px;">In attesa di match...</div>
+      </div>
+      <div class="card">
+        <h2>Dettaglio Giornate Coppa</h2>
+        <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
+      </div>
+    </section>
+
     <section id="tab-admin" class="tab">
       <div id="adminLockCard" class="card">
         <h2>Accesso Admin (PIN 6 cifre)</h2>
@@ -538,6 +559,11 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
+    const CUP_PLAYERS = [
+      "Andrea", "Claudio", "Federico", "Giulia",
+      "Ivan", "Lidia", "Massimo", "Mirko", "Roberto"
+    ];
+
     const DEFAULT_BASE_ITEMS = [
       { id: "b_t1", label: "1°turno", pts: 6, kind: "turno", excludeAvg: false },
       { id: "b_t2", label: "2°turno", pts: 6, kind: "turno", excludeAvg: false },
@@ -631,6 +657,7 @@
         document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
         btn.classList.add("active");
         el("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "cup") renderCupStandings(state.players || [], state.logs || []);
       };
     });
 
@@ -766,6 +793,171 @@
       const [y, m] = monthKey.split("-");
       return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
+
+    function isCupDay(dayKey) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return false;
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      return dow === 1 || dow === 5; // Lunedì (1) e Venerdì (5)
+    }
+
+    function getIsoWeekIndex(dayKey) {
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dayNum = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+      return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getCupByePlayer(dayKey) {
+      const weekIdx = getIsoWeekIndex(dayKey);
+      return CUP_PLAYERS[(weekIdx - 1) % CUP_PLAYERS.length];
+    }
+
+    function resolveCupPlayerName(logItem, players) {
+      const byId = players.find(p => p.id === logItem.playerId)?.name;
+      const raw = String(byId || logItem.playerName || "").trim();
+      return CUP_PLAYERS.find(p => p.toLowerCase() === raw.toLowerCase()) || null;
+    }
+
+    function populateCupMonthFilter(logs) {
+      const select = el("cupMonthFilter");
+      if (!select) return;
+      const prev = select.value;
+      const months = Array.from(
+        new Set(
+          logs
+            .map(extractDayKey)
+            .filter(isCupDay)
+            .map(dk => dk.slice(0, 7))
+        )
+      ).sort().reverse();
+
+      select.innerHTML =
+        `<option value="ALL">Tutti i mesi</option>` +
+        months.map(m => `<option value="${m}">${formatMonthLabel(m)} (${m})</option>`).join("");
+
+      if (prev && (prev === "ALL" || months.includes(prev))) {
+        select.value = prev;
+      } else if (months.length) {
+        select.value = months[0];
+      }
+    }
+
+    function renderCupStandings(players, logs) {
+      const standingsEl = el("cupStandingsList");
+      const matchesEl = el("cupMatchesList");
+      const bannerEl = el("cupByeBanner");
+      if (!standingsEl || !matchesEl) return;
+
+      populateCupMonthFilter(logs);
+      const selectedMonth = el("cupMonthFilter").value || "ALL";
+
+      const cupLogs = logs.filter(l => {
+        if (isLogExcludedFromAvg(l)) return false;
+        const dk = extractDayKey(l);
+        if (!isCupDay(dk)) return false;
+        if (selectedMonth !== "ALL" && dk.slice(0, 7) !== selectedMonth) return false;
+        return Boolean(resolveCupPlayerName(l, players));
+      });
+
+      const daysMap = new Map();
+      cupLogs.forEach(l => {
+        const dk = extractDayKey(l);
+        if (!daysMap.has(dk)) daysMap.set(dk, []);
+        daysMap.get(dk).push(l);
+      });
+
+      const stats = new Map(CUP_PLAYERS.map(p => [p, { wins: 0, points: 0, matches: 0 }]));
+      const sortedDays = Array.from(daysMap.keys()).sort();
+      const summaries = [];
+
+      sortedDays.forEach(dayKey => {
+        const byePlayer = getCupByePlayer(dayKey);
+        const activePlayers = CUP_PLAYERS.filter(p => p !== byePlayer);
+        const dayScores = new Map();
+
+        daysMap.get(dayKey).forEach(l => {
+          const name = resolveCupPlayerName(l, players);
+          if (!name || !activePlayers.includes(name)) return;
+          const inv = Number(l.points || 0) * -1;
+          dayScores.set(name, (dayScores.get(name) || 0) + inv);
+        });
+
+        const present = activePlayers
+          .filter(p => dayScores.has(p))
+          .sort((a, b) => a.localeCompare(b, "it"));
+
+        const pairings = [];
+        for (let i = 0; i < present.length - 1; i += 2) {
+          const pA = present[i];
+          const pB = present[i + 1];
+          const sA = dayScores.get(pA);
+          const sB = dayScores.get(pB);
+
+          stats.get(pA).points += sA;
+          stats.get(pB).points += sB;
+          stats.get(pA).matches += 1;
+          stats.get(pB).matches += 1;
+
+          let winner = "Pareggio";
+          if (sA > sB) { stats.get(pA).wins += 1; winner = pA; }
+          else if (sB > sA) { stats.get(pB).wins += 1; winner = pB; }
+
+          pairings.push(`${pA} (${sA}) vs ${pB} (${sB}) → <strong>${winner}</strong>`);
+        }
+
+        summaries.push({ dayKey, byePlayer, pairings });
+      });
+
+      if (bannerEl) {
+        const lastDay = sortedDays[sortedDays.length - 1];
+        bannerEl.innerHTML = lastDay
+          ? `<span class="muted">Ultima giornata (${lastDay}):</span><span class="pill">Riposo: ${getCupByePlayer(lastDay)}</span>`
+          : `<span class="muted">Rotazione settimanale: ${CUP_PLAYERS.join(" · ")}</span>`;
+      }
+
+      const ranking = Array.from(stats.entries()).sort((a, b) => {
+        if (b[1].wins !== a[1].wins) return b[1].wins - a[1].wins;
+        if (b[1].points !== a[1].points) return b[1].points - a[1].points;
+        return a[0].localeCompare(b[0], "it");
+      });
+
+      standingsEl.innerHTML = !cupLogs.length
+        ? `<div class="muted">Nessun turno di lunedì o venerdì registrato per il filtro selezionato.</div>`
+        : ranking.map(([name, s], idx) => {
+            const pObj = players.find(p => p.name.toLowerCase() === name.toLowerCase());
+            const avatar = pObj?.avatarUrl ? `<img src="${pObj.avatarUrl}" alt="" />` : name.slice(0, 2).toUpperCase();
+            return `
+              <div class="list-item">
+                <div class="player-row">
+                  <div class="avatar">${avatar}</div>
+                  <div><strong>#${idx + 1} ${name}</strong><div class="muted">${s.matches} scontri diretti</div></div>
+                </div>
+                <div class="rank-meta">
+                  <div class="pts ${s.points < 0 ? "neg" : ""}">${s.wins} vittorie</div>
+                  <div class="muted">Punti inv.: ${s.points >= 0 ? "+" : ""}${s.points}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      matchesEl.innerHTML = !summaries.length
+        ? `<div class="muted">Nessuna giornata disponibile.</div>`
+        : summaries.reverse().map(d => `
+            <div class="list-item">
+              <div>
+                <strong>${d.dayKey}</strong> <span class="pill">Riposo: ${d.byePlayer}</span>
+                <div class="muted" style="margin-top:4px;">${d.pairings.join(" · ") || "Nessuna coppia completa"}</div>
+              </div>
+            </div>
+          `).join("");
+    }
+
+    el("cupMonthFilter").addEventListener("change", () => {
+      renderCupStandings(state.players || [], state.logs || []);
+    });
 
     function isLogExcludedFromAvg(logItem) {
       if (logItem.excludeAvg !== undefined) return Boolean(logItem.excludeAvg);
@@ -1264,6 +1456,7 @@
       bindDeleteLogButtons(el("historyList"));
 
       renderMonths(players, logs);
+      renderCupStandings(players, logs);
       renderCalendarCard(calRank, players, logs);
       renderCalendarCard(calLog, players, logs);
 
