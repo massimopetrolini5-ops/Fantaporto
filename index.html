@@ -3,474 +3,1587 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Classifica & Coppa</title>
+  <title>FANTAPORTO - App Campionato Turni</title>
+  <meta name="theme-color" content="#07111f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FANTAPORTO" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192x192.png?v=5" />
+  <link rel="apple-touch-icon" sizes="152x152" href="icon-152x152.png?v=5" />
+  <link rel="manifest" href="manifest.json?v=5" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #07111f;
+      --panel: #0e1d33;
+      --panel-2: #142744;
+      --line: rgba(148, 163, 184, 0.18);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --neg: #f87171;
-      --border: #334155;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #060e1a 0%, var(--bg) 100%);
       color: var(--text);
-      padding-bottom: 48px;
+      padding-top: 66px;
+      padding-bottom: 92px;
     }
-    .nav {
-      position: sticky;
-      top: 0;
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 4px;
-      padding: 6px 4px;
-      background: rgba(15, 23, 42, 0.95);
-      border-bottom: 1px solid var(--border);
-      z-index: 30;
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; width: 100%; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 14px;
     }
-    .nav button {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 8px 4px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid; place-items: center; font-size: 22px; overflow: hidden;
     }
-    .nav button.active {
-      color: var(--text);
-      background: var(--card);
-      border-color: var(--border);
+    .sticker-box {
+      width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--line); background: var(--panel-2);
+      display: none; align-items: center; justify-content: center;
     }
-    main {
-      max-width: 820px;
-      margin: 18px auto;
-      padding: 0 12px;
+    .sticker-box.show { display: flex; }
+    .sticker-box img, .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 999px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--line); background: var(--panel);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; color: var(--accent);
     }
-    .tab { display: none; }
-    .tab.active { display: block; }
+    .player-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .title { font-weight: 800; letter-spacing: 0.5px; font-size: 18px; }
+    .status { font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+    .dot.ok { background: var(--accent-2); }
+    .dot.err { background: var(--danger); }
+    .banner {
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: none; font-size: 14px;
+    }
+    .banner.show { display: block; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px 8px; text-align: center; min-width: 0; overflow: hidden;
+    }
+    .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat .v {
+      font-size: clamp(14px, 4.2vw, 22px); font-weight: 800; color: var(--accent); margin-top: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px; min-width: 0;
     }
-    h2 { margin: 0 0 6px; font-size: 18px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin: 10px 0;
+    .step-box {
+      border: 1px solid var(--line); background: rgba(20, 39, 68, 0.55);
+      border-radius: 14px; padding: 14px; margin-top: 12px;
     }
-    input, select, button.btn {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+    .step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .step-title { font-size: 14px; font-weight: 800; color: var(--accent); }
+    .step-note { font-size: 12px; color: var(--muted); }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    h3 { margin: 14px 0 8px; font-size: 14px; color: var(--accent); }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+    select, input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 15px;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .choice-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .choice-btn {
+      flex: 1 1 135px; margin: 0; padding: 11px 10px; border-radius: 12px;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      font-size: 13px; font-weight: 800; text-align: center;
+    }
+    .choice-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .checks { display: grid; gap: 8px; margin-top: 8px; }
+    .check {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
       font-size: 14px;
     }
-    button.btn {
-      background: var(--accent);
-      color: #082f49;
-      border: none;
-      font-weight: 700;
-      cursor: pointer;
+    .check input { width: auto; }
+    .fixed-opts-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .fixed-opt-btn {
+      width: auto; margin: 0; padding: 9px 12px; border-radius: 999px;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      font-size: 13px; font-weight: 700;
     }
+    .fixed-opt-btn.active {
+      background: rgba(34, 197, 94, 0.18);
+      color: #bbf7d0;
+      border-color: var(--accent-2);
+    }
+    .fixed-opt-btn.neg.active {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border-color: var(--danger);
+    }
+    .manual-row {
+      display: grid; grid-template-columns: 1.5fr 0.9fr auto; gap: 8px; align-items: center;
+      margin-bottom: 8px;
+    }
+    .manual-row input { margin: 0; min-width: 0; }
+    button {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 0;
+      background: var(--accent); color: #04101d; font-weight: 800; font-size: 15px; cursor: pointer;
+      margin-top: 12px;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+    button.danger { background: rgba(239, 68, 68, 0.2); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.45); }
     .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
+      margin-bottom: 8px; min-width: 0;
     }
-    .list-item:last-child { border-bottom: none; }
-    .rank-meta { text-align: right; }
-    .pts { font-weight: 700; color: var(--accent); }
-    .pts.neg { color: var(--neg); }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      font-size: 12px;
-      margin-left: 6px;
+    .list-item > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .pts { font-weight: 800; color: var(--accent-2); font-size: 16px; white-space: nowrap; }
+    .pts.neg { color: #fca5a5; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .nav {
+      position: fixed; left: 0; right: 0; top: 0;
+      background: rgba(7, 17, 31, 0.96); border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 2px; z-index: 30;
     }
+    .nav button {
+      margin: 0; padding: 8px 2px; background: transparent; color: var(--muted);
+      font-size: 10px; font-weight: 700; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
+    .preview-box { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 14px; }
+    .actions-inline { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
+    .mini-btn { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .auth-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 14px;
+    }
+    .rank-meta { text-align: right; flex-shrink: 0; }
+    .player-chip {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--panel-2); border: 1px solid var(--line);
+      font-size: 14px; font-weight: 700;
+    }
+    .month-block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+    .month-block:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .cal-day {
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px;
+      padding: 6px 4px; min-height: 54px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; cursor: pointer; margin: 0; color: var(--text);
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-day.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
+    .cal-day.has-log { border-color: rgba(34, 197, 94, 0.55); }
+    .cal-day.missing { border-color: rgba(245, 158, 11, 0.45); }
+    .cal-num { font-size: 12px; font-weight: 800; }
+    .cal-tag { font-size: 10px; line-height: 1.1; text-align: center; color: var(--muted); }
+    .cal-day.has-log .cal-tag { color: #86efac; font-weight: 700; }
+    .cal-day.missing .cal-tag { color: #fcd34d; }
   </style>
 </head>
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" data-tab="log">Registra</button>
+    <button type="button" class="active-check" data-tab="log">Registra</button>
     <button type="button" data-tab="history">Storico</button>
     <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="months">Mesi</button>
-    <button type="button" data-tab="cup">Coppa</button>
     <button type="button" data-tab="admin">Admin</button>
   </nav>
 
-  <main>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">⚓</div>
+        <div>
+          <div class="title">FANTAPORTO</div>
+          <div class="status">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">Connessione in corso...</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions-inline">
+        <div id="headerStickerBox" class="sticker-box"><img id="headerStickerImg" alt="" /></div>
+        <span id="adminBadge" class="pill">Ospite</span>
+      </div>
+    </div>
+
+    <div class="auth-bar">
+      <div id="authInfo" class="muted">Non hai ancora effettuato l'accesso con Google.</div>
+      <div class="actions-inline">
+        <button id="btnGoogleLogin" type="button" class="mini-btn">Accedi con Google</button>
+        <button id="btnGoogleLogout" type="button" class="secondary mini-btn" style="display:none;">Esci</button>
+      </div>
+    </div>
+
+    <div id="errBanner" class="banner"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Giocatori</div><div id="statPlayers" class="v">0</div></div>
+      <div class="stat"><div class="k">Turni</div><div id="statLogs" class="v">0</div></div>
+      <div class="stat"><div class="k">Capolista</div><div id="statLeader" class="v">-</div></div>
+    </div>
+
     <section id="tab-rank" class="tab active">
       <div class="card">
-        <h2>Classifica Generale</h2>
-        <div id="rankList" class="muted">Nessun dato caricato.</div>
+        <h2>Il tuo Giocatore e Foto Profilo</h2>
+        <div id="myPlayerBox" class="muted">Accedi con Google per creare o collegare il tuo giocatore.</div>
+        <div id="createPlayerRow" class="row2" style="margin-top:10px;">
+          <input id="selfPlayerName" type="text" placeholder="Il tuo nome giocatore" />
+          <button id="btnCreateMyPlayer" type="button" style="margin:0;">Crea il mio giocatore</button>
+        </div>
+        <div id="myProfileEditBox" style="display:none; margin-top:12px;">
+          <div class="row2" style="margin-top:0;">
+            <input id="myRenameInput" type="text" placeholder="Nuovo nome giocatore" />
+            <button id="btnRenameMyPlayer" type="button" class="secondary" style="margin:0;">Rinomina</button>
+          </div>
+          <div id="myAvatarControls" class="actions-inline" style="margin-top:10px;">
+            <input id="myAvatarFile" type="file" accept="image/*" style="display:none;" />
+            <button id="btnPickMyAvatar" type="button" class="secondary mini-btn">Carica / Cambia foto</button>
+            <button id="btnRemoveMyAvatar" type="button" class="danger mini-btn">Rimuovi foto</button>
+          </div>
+        </div>
       </div>
+      <div class="card">
+        <h2>Classifica Generale e Media Giornaliera</h2>
+        <div id="rankList" class="muted">In attesa dei dati...</div>
+      </div>
+      <div id="calendarHostRank"></div>
     </section>
 
     <section id="tab-log" class="tab">
       <div class="card">
-        <h2>Registra Turno</h2>
-        <form id="logForm" class="row">
-          <select id="logPlayer" required></select>
-          <input id="logDate" type="date" required />
-          <input id="logPoints" type="number" step="any" placeholder="Punti" required />
-          <button type="submit" class="btn">Salva</button>
-        </form>
-        <p class="muted">Puoi inserire anche un turno del giorno precedente: il calcolo usa sempre la data del turno.</p>
+        <h2>Registra</h2>
+
+        <div id="logPlayerChip" class="player-chip">Giocatore: -</div>
+        <div id="adminPlayerSelectWrap" style="display:none;">
+          <label for="logPlayer">Giocatore (Admin)</label>
+          <select id="logPlayer"></select>
+        </div>
+
+        <label for="logDayKey">Data giornata (blocco modifica utente dopo 48h)</label>
+        <input id="logDayKey" type="date" />
+
+        <div class="step-box">
+          <div class="step-head">
+            <span class="step-title">Step 1 · Seleziona il turno</span>
+            <span class="step-note">Obbligatorio</span>
+          </div>
+          <div id="modeGrid" class="choice-grid"></div>
+        </div>
+
+        <div id="step2Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 2 · Seleziona la mansione</span>
+            <span class="step-note">Sbloccato dopo lo Step 1</span>
+          </div>
+          <div id="taskGrid" class="choice-grid"></div>
+        </div>
+
+        <div id="step3Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 3 · Lavoro in base alla mansione</span>
+            <span id="step3Note" class="step-note">Sbloccato dopo lo Step 2</span>
+          </div>
+          <div id="jobGrid" class="choice-grid"></div>
+        </div>
+
+        <div id="step4Box" class="step-box" style="display:none;">
+          <div class="step-head">
+            <span class="step-title">Step 4 · Bonus / Malus fissi e generici</span>
+            <span id="step4ComboLabel" class="step-note"></span>
+          </div>
+
+          <div id="ferieSection" style="display:none;">
+            <label class="check">
+              <input id="logBloodDonation" type="checkbox" />
+              <span id="bloodDonationLabel">Donazione sangue (+2)</span>
+            </label>
+          </div>
+
+          <div id="riposoSection" style="display:none;">
+            <p id="riposoInfoText" class="muted" style="margin:6px 0 0;">Voce esclusa dalla media giornaliera.</p>
+          </div>
+
+          <div id="comboModsWrap" style="display:none; margin-top:8px;">
+            <label>Bonus / Malus fissi dedicati a questa scelta</label>
+            <div id="comboModsButtons" class="fixed-opts-grid"></div>
+          </div>
+
+          <div id="globalModsWrap" style="display:none; margin-top:10px;">
+            <label>Bonus / Malus generici fissi</label>
+            <div id="globalModsButtons" class="fixed-opts-grid"></div>
+          </div>
+
+          <div id="manualModsSection" style="margin-top:10px;">
+            <label>Bonus / Malus manuali (a mano)</label>
+            <div id="manualModsList"></div>
+            <button id="btnAddManualRow" type="button" class="secondary" style="margin-top:4px;">+ Aggiungi bonus/malus manuale</button>
+          </div>
+
+          <div id="logPreview" class="preview-box">Totale: +0 pt</div>
+          <div id="logBreakdown" class="muted" style="margin-top:4px;"></div>
+          <button id="btnSaveLog" type="button">Salva registrazione</button>
+        </div>
       </div>
+      <div id="calendarHostLog"></div>
     </section>
+
+    <div id="calendarCardTemplate" style="display:none;">
+      <div class="card cal-card">
+        <div class="cal-head">
+          <button type="button" class="secondary mini-btn cal-prev">◀</button>
+          <strong class="cal-title">Mese</strong>
+          <button type="button" class="secondary mini-btn cal-next">▶</button>
+        </div>
+        <div class="muted cal-summary" style="margin-bottom:8px;"></div>
+        <div class="cal-grid cal-body"></div>
+        <div class="cal-detail" style="margin-top:10px;"></div>
+      </div>
+    </div>
 
     <section id="tab-history" class="tab">
       <div class="card">
         <h2>Storico</h2>
-        <div id="historyList" class="muted">Nessun movimento.</div>
+        <div id="historyList" class="muted">Nessuna registrazione.</div>
       </div>
     </section>
 
     <section id="tab-rules" class="tab">
       <div class="card">
-        <h2>Listone</h2>
-        <div id="rulesList" class="muted">9 partecipanti attivi.</div>
+        <h2>Listone Mansioni e Lavori</h2>
+        <div id="rulesTasks"></div>
+      </div>
+      <div class="card">
+        <h2>Turni Base e Modificatori</h2>
+        <div id="rulesMods"></div>
       </div>
     </section>
 
     <section id="tab-months" class="tab">
       <div class="card">
-        <h2>Mesi</h2>
-        <div class="row">
-          <label for="cupMonthFilter" class="muted">Mese Coppa:</label>
-          <select id="cupMonthFilter"></select>
-        </div>
-      </div>
-    </section>
-
-    <section id="tab-cup" class="tab">
-      <div class="card">
-        <h2>Classifica Trofeo Coppa</h2>
-        <p class="muted">
-          Turni considerati: lunedì e venerdì (anche se inseriti in ritardo, tramite data turno).
-          Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti del mese.
-        </p>
-        <div id="cupByeBanner" class="row"></div>
-        <div id="cupStandingsList" class="muted">In attesa di match...</div>
-      </div>
-      <div class="card">
-        <h2>Dettaglio Giornate Coppa</h2>
-        <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
+        <h2>Risultati Mensili</h2>
+        <p class="muted">Classifica e media giornaliera raggruppate mese per mese (voci escluse dalla media non contano nel divisore).</p>
+        <div id="monthsList" class="muted">Nessun dato mensile disponibile.</div>
       </div>
     </section>
 
     <section id="tab-admin" class="tab">
-      <div class="card">
-        <h2>Admin</h2>
-        <div class="row">
-          <button type="button" class="btn" id="seedDemoBtn">Carica dati di prova</button>
+      <div id="adminLockCard" class="card">
+        <h2>Accesso Admin (PIN 6 cifre)</h2>
+        <p class="muted">PIN predefinito iniziale: <strong>123456</strong>. Cambialo appena entri.</p>
+        <label for="pinInput">Codice PIN</label>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" />
+        <button id="btnUnlock" type="button">Sblocca Pannello Admin</button>
+      </div>
+
+      <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h2>Immagine / Sticker Header (Solo Admin)</h2>
+          <p class="muted">Immagine pulita accanto al titolo FANTAPORTO, visibile a tutti.</p>
+          <input id="headerStickerFile" type="file" accept="image/*" style="display:none;" />
+          <div class="actions-inline">
+            <button id="btnPickSticker" type="button" class="secondary mini-btn">Carica / Cambia immagine</button>
+            <button id="btnRemoveSticker" type="button" class="danger mini-btn">Rimuovi immagine</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Step 1 · Turni / Voci Base (Aggiungi, Modifica, Elimina)</h2>
+          <div class="row2">
+            <input id="baseItemLabel" type="text" placeholder="Es. 1°turno, 2°turno, 3°turno, 4°turno, Feria" />
+            <input id="baseItemPts" type="number" placeholder="Punti base" value="0" />
+          </div>
+          <div class="row2" style="align-items:center;">
+            <select id="baseItemKind">
+              <option value="turno">Turno (passa a Step 2 Mansione)</option>
+              <option value="ferie">Feria (salta diretto a Step 4)</option>
+              <option value="riposo">Riposo / Escluso (salta a Step 4)</option>
+            </select>
+            <label class="check" style="margin:0;">
+              <input id="baseItemExcludeAvg" type="checkbox" />
+              <span>Escludi da media</span>
+            </label>
+          </div>
+          <button id="btnSaveBaseItem" type="button">Aggiungi Turno / Voce Base</button>
+          <button id="btnCancelEditBaseItem" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
+          <div id="adminBaseItems" style="margin-top:12px;"></div>
+
+          <h3>Donazione sangue (in Feria)</h3>
+          <div class="row2">
+            <input id="bloodPtsInput" type="number" value="2" />
+            <button id="btnSaveBloodPts" type="button" class="secondary" style="margin:0;">Salva Donazione</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Step 2 · Mansioni (Aggiungi, Modifica, Elimina)</h2>
+          <input id="taskName" type="text" placeholder="Nome mansione (es. Stacker, RTG, Ralla, ECH, TT)" />
+          <div class="row2">
+            <input id="taskPts" type="number" placeholder="Punti mansione" value="0" />
+            <label class="check" style="margin:0;">
+              <input id="taskSkipJobs" type="checkbox" />
+              <span>Salta Step 3 (vai a Step 4)</span>
+            </label>
+          </div>
+          <button id="btnAddTask" type="button">Salva Mansione</button>
+          <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
+          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Lavori Base</button>
+          <div id="adminTasks" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Step 3 · Lavori per Mansione (Aggiungi, Modifica, Elimina)</h2>
+          <label for="jobTaskSelect">Mansione di riferimento</label>
+          <select id="jobTaskSelect"></select>
+          <div class="manual-row" style="margin-top:10px;">
+            <input id="jobItemName" type="text" placeholder="Nome lavoro (es. Ferrovia, Nave, Piazzale)" />
+            <input id="jobItemPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnSaveJobForTask" type="button" class="mini-btn">Salva</button>
+          </div>
+          <button id="btnCancelEditJob" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Lavoro</button>
+          <div id="adminJobsForTask" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Step 4 · Bonus / Malus Fissi Dedicati per Combinazione</h2>
+          <div class="row2">
+            <div>
+              <label for="comboBaseSelect">Turno / Voce</label>
+              <select id="comboBaseSelect"></select>
+            </div>
+            <div>
+              <label for="comboTaskSelect">Mansione (se Turno)</label>
+              <select id="comboTaskSelect"></select>
+            </div>
+          </div>
+          <label for="comboJobSelect">Lavoro (se presente)</label>
+          <select id="comboJobSelect"></select>
+          <div class="manual-row" style="margin-top:10px;">
+            <input id="comboModLabel" type="text" placeholder="Nome bonus/malus fisso" />
+            <input id="comboModPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnAddComboMod" type="button" class="mini-btn">Aggiungi</button>
+          </div>
+          <div id="adminComboMods" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Bonus / Malus Generici Fissi (validi per tutti)</h2>
+          <div class="manual-row" style="margin-top:8px;">
+            <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly" />
+            <input id="globalModPts" type="number" placeholder="+/- pt" value="0" />
+            <button id="btnAddGlobalMod" type="button" class="mini-btn">Salva</button>
+          </div>
+          <button id="btnCancelEditGlobalMod" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Globale</button>
+          <div id="adminGlobalMods" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Gestione Giocatori</h2>
+          <div class="row2">
+            <input id="newPlayerName" type="text" placeholder="Nome giocatore" />
+            <button id="btnAddPlayer" type="button" style="margin:0;">Aggiungi</button>
+          </div>
+          <div id="adminPlayers" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Sicurezza PIN e Database</h2>
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
+          <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
+          <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
+          <button id="btnWipeDb" type="button" class="danger">Svuota Mansioni + Storico su Firestore</button>
+          <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
-  <script>
-    const CUP_PLAYERS = [
-      "Andrea", "Claudio", "Federico", "Giulia",
-      "Ivan", "Lidia", "Massimo", "Mirko", "Roberto"
-    ];
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const state = {
-      logs: []
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgdC7V_Xgo4DgFAx2wXgfBByehuZOuMXs",
+      authDomain: "fantaportovte.firebaseapp.com",
+      projectId: "fantaportovte",
+      storageBucket: "fantaportovte.firebasestorage.app",
+      messagingSenderId: "570661661279",
+      appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
+    const DEFAULT_BASE_ITEMS = [
+      { id: "b_t1", label: "1°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t2", label: "2°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t3", label: "3°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_t4", label: "4°turno", pts: 6, kind: "turno", excludeAvg: false },
+      { id: "b_feria", label: "Feria", pts: 4, kind: "ferie", excludeAvg: false }
+    ];
+
+    const DEFAULT_TASKS = [
+      {
+        id: "m_ralla", name: "Ralla", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_r_fer", name: "Ferrovia", pts: 0 },
+          { id: "j_r_nav", name: "Nave", pts: 0 },
+          { id: "j_r_hou", name: "Housekeeping", pts: 0 },
+          { id: "j_r_svu", name: "Svuotamento", pts: 0 },
+          { id: "j_r_ver", name: "Verifiche", pts: 0 }
+        ]
+      },
+      {
+        id: "m_stacker", name: "Stacker", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_s_fer", name: "Ferrovia", pts: 0 },
+          { id: "j_s_nav", name: "Nave", pts: 0 },
+          { id: "j_s_pia", name: "Piazzale", pts: 0 },
+          { id: "j_s_hou", name: "Housekeeping", pts: 0 },
+          { id: "j_s_svu", name: "Svuotamento", pts: 0 },
+          { id: "j_s_ver", name: "Verifiche", pts: 0 }
+        ]
+      },
+      {
+        id: "m_rtg", name: "RTG", pts: 0, skipJobs: false,
+        jobs: [
+          { id: "j_g_nav", name: "Nave", pts: 0 },
+          { id: "j_g_pia", name: "Piazzale", pts: 0 },
+          { id: "j_g_svu", name: "Svuotamento", pts: 0 }
+        ]
+      },
+      { id: "m_tt", name: "TT", pts: 0, skipJobs: true, jobs: [] },
+      {
+        id: "m_ech", name: "ECH", pts: 0, skipJobs: false,
+        jobs: [{ id: "j_e_pia", name: "Piazzale", pts: 0 }]
+      },
+      { id: "m_ffss", name: "FFSS-FRIGO-GATE-PITSTOP", pts: 0, skipJobs: true, jobs: [] }
+    ];
+
+    const DEFAULT_STATE = {
+      adminPin: "123456",
+      headerStickerUrl: "",
+      baseItems: DEFAULT_BASE_ITEMS,
+      bloodDonationPts: 2,
+      players: [],
+      logs: [],
+      tasks: DEFAULT_TASKS,
+      comboMods: {},
+      modifiers: []
+    };
+
+    const LOCK_HOURS = 48;
     const el = (id) => document.getElementById(id);
 
-    function extractDayKey(log) {
-      if (log.dayKey) return String(log.dayKey).slice(0, 10);
-      if (log.date) return String(log.date).slice(0, 10);
-      return "";
+    const calTpl = el("calendarCardTemplate").firstElementChild;
+    const calRank = calTpl.cloneNode(true);
+    const calLog = calTpl.cloneNode(true);
+    el("calendarHostRank").appendChild(calRank);
+    el("calendarHostLog").appendChild(calLog);
+    el("calendarCardTemplate").remove();
+
+    function todayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     }
 
-    function isCupDay(dayKey) {
-      if (!dayKey) return false;
-      const [y, m, d] = dayKey.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      const dow = dt.getUTCDay();
-      return dow === 1 || dow === 5; // Lunedì (1) e Venerdì (5)
+    function showError(msg) {
+      el("statusDot").className = "dot err";
+      el("statusText").textContent = "ERRORE DB";
+      const b = el("errBanner");
+      b.textContent = "Connessione Firestore non attiva: " + msg;
+      b.classList.add("show");
     }
 
-    function getMonthKey(dayKey) {
-      return dayKey.slice(0, 7);
+    function clearError() {
+      el("statusDot").className = "dot ok";
+      el("statusText").textContent = "Sincronizzato";
+      el("errBanner").classList.remove("show");
     }
 
-    function getIsoWeekIndex(dayKey) {
-      const [y, m, d] = dayKey.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      const dayNum = dt.getUTCDay() || 7;
-      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
-      return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        el("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+    const stateRef = doc(db, "fantaporto", "main");
+
+    let state = structuredClone(DEFAULT_STATE);
+    let currentUser = null;
+    let isAdmin = false;
+
+    // Wizard "Registra"
+    let selectedBaseId = null;
+    let selectedTaskId = null;
+    let selectedJobId = null;
+    let selectedComboModIds = new Set();
+    let selectedGlobalModIds = new Set();
+    let manualRows = [{ label: "", pts: 0 }];
+
+    // Form Admin
+    let editingBaseItemId = null;
+    let editingTaskId = null;
+    let editingJobId = null;
+    let editingGlobalModId = null;
+
+    const nowInit = new Date();
+    let calYear = nowInit.getFullYear();
+    let calMonth = nowInit.getMonth();
+    let selectedCalDayKey = todayKey();
+    el("logDayKey").value = selectedCalDayKey;
+
+    function normalizeJobs(rawJobs) {
+      if (!Array.isArray(rawJobs)) return [];
+      return rawJobs.map((j, idx) => {
+        if (typeof j === "string") return { id: `j_leg_${idx}_${j}`, name: j, pts: 0 };
+        return { id: j.id || `j_${idx}`, name: String(j.name || "").trim(), pts: Number(j.pts || 0) };
+      }).filter(j => j.name);
     }
 
-    function getCupByePlayer(dayKey) {
-      const weekIdx = getIsoWeekIndex(dayKey);
-      return CUP_PLAYERS[(weekIdx - 1) % CUP_PLAYERS.length];
-    }
-
-    function populateSelects() {
-      const sel = el("logPlayer");
-      sel.innerHTML = CUP_PLAYERS.map((p) => `<option value="${p}">${p}</option>`).join("");
-      if (!el("logDate").value) {
-        el("logDate").value = new Date().toISOString().slice(0, 10);
-      }
-    }
-
-    function populateMonthFilter(logs) {
-      const filter = el("cupMonthFilter");
-      const current = filter.value;
-      const months = Array.from(
-        new Set(
-          logs
-            .map(extractDayKey)
-            .filter(isCupDay)
-            .map(getMonthKey)
-        )
-      ).sort().reverse();
-
-      if (!months.length) {
-        filter.innerHTML = `<option value="ALL">Tutti i mesi</option>`;
-        return;
-      }
-
-      filter.innerHTML =
-        `<option value="ALL">Tutti i mesi</option>` +
-        months.map((m) => `<option value="${m}">${m}</option>`).join("");
-
-      if (current && (current === "ALL" || months.includes(current))) {
-        filter.value = current;
-      } else {
-        filter.value = months[0];
-      }
-    }
-
-    function renderGeneralRank(logs) {
-      const totals = new Map(CUP_PLAYERS.map((p) => [p, 0]));
-      logs.forEach((l) => {
-        if (totals.has(l.playerName)) {
-          totals.set(l.playerName, totals.get(l.playerName) + Number(l.points || 0));
-        }
+    function fileToCompressedDataUrl(file, maxSize = 360, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
-
-      const rows = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
-      el("rankList").innerHTML = rows
-        .map(([name, pts], idx) => `
-          <div class="list-item">
-            <strong>#${idx + 1} ${name}</strong>
-            <span class="pts ${pts < 0 ? "neg" : ""}">${pts} pt</span>
-          </div>
-        `)
-        .join("");
     }
 
-    function renderHistory(logs) {
-      if (!logs.length) {
-        el("historyList").innerHTML = `<div class="muted">Nessun movimento.</div>`;
-        return;
+    async function saveState() { await setDoc(stateRef, state); }
+
+    function getBaseItems() {
+      return Array.isArray(state.baseItems) && state.baseItems.length ? state.baseItems : DEFAULT_BASE_ITEMS;
+    }
+
+    function getTasks() {
+      return (Array.isArray(state.tasks) ? state.tasks : []).map(t => ({
+        ...t,
+        pts: Number(t.pts || 0),
+        skipJobs: Boolean(t.skipJobs),
+        jobs: normalizeJobs(t.jobs)
+      }));
+    }
+
+    function getGlobalModifiers() {
+      return (state.modifiers || [])
+        .map(m => ({ id: m.id, label: String(m.label || "").trim(), pts: Number(m.pts || 0) }))
+        .filter(m => m.id && m.label && m.pts !== 0);
+    }
+
+    function makeComboKey(baseId, taskId = "", jobId = "") {
+      return `${baseId || ""}||${taskId || ""}||${jobId || ""}`;
+    }
+
+    function getComboMods(baseId, taskId = "", jobId = "") {
+      const map = (state.comboMods && typeof state.comboMods === "object") ? state.comboMods : {};
+      const key = makeComboKey(baseId, taskId, jobId);
+      const list = Array.isArray(map[key]) ? map[key] : [];
+      return list.filter(m => m && m.label && Number(m.pts || 0) !== 0);
+    }
+
+    function getMyPlayer() {
+      if (!currentUser) return null;
+      const email = (currentUser.email || "").toLowerCase();
+      return (state.players || []).find(p =>
+        p.ownerUid === currentUser.uid || (email && (p.ownerEmail || "").toLowerCase() === email)
+      ) || null;
+    }
+
+    function isWithin48Hours(logItem) {
+      const created = Number(logItem.createdAtMs || 0);
+      if (!created) return false;
+      return (Date.now() - created) <= LOCK_HOURS * 3600 * 1000;
+    }
+
+    function canModifyLog(logItem) {
+      if (isAdmin) return true;
+      if (!currentUser) return false;
+      const isOwner = Boolean(logItem.ownerUid && logItem.ownerUid === currentUser.uid);
+      return isOwner && isWithin48Hours(logItem);
+    }
+
+    function extractDayKey(logItem) {
+      if (logItem.dayKey && /^\d{4}-\d{2}-\d{2}$/.test(logItem.dayKey)) return logItem.dayKey;
+      const raw = String(logItem.date || "");
+      const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      return "unknown";
+    }
+
+    function extractMonthKey(logItem) {
+      const dayKey = extractDayKey(logItem);
+      const m = dayKey.match(/^(\d{4}-\d{2})/);
+      return m ? m[1] : "senza-data";
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (monthKey === "senza-data") return "Senza data";
+      const [y, m] = monthKey.split("-");
+      return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+    }
+
+    function isLogExcludedFromAvg(logItem) {
+      if (logItem.excludeAvg !== undefined) return Boolean(logItem.excludeAvg);
+      return logItem.baseMode === "riposo";
+    }
+
+    function computeDailyAverage(playerId, logs) {
+      const byDay = new Map();
+      logs.forEach(l => {
+        if (l.playerId !== playerId || isLogExcludedFromAvg(l)) return;
+        const key = extractDayKey(l);
+        byDay.set(key, (byDay.get(key) || 0) + Number(l.points || 0));
+      });
+      const days = byDay.size;
+      if (!days) return { avg: null, days: 0 };
+      const sum = [...byDay.values()].reduce((a, b) => a + b, 0);
+      return { avg: sum / days, days };
+    }
+
+    function getManualModsList() {
+      return manualRows
+        .map(r => ({ label: r.label.trim(), pts: Number(r.pts || 0) }))
+        .filter(r => r.pts !== 0);
+    }
+
+    function renderManualRows() {
+      const wrap = el("manualModsList");
+      wrap.innerHTML = manualRows.map((r, idx) => `
+        <div class="manual-row">
+          <input type="text" class="mm-label" data-idx="${idx}" placeholder="Motivo (es. Ritardo / Assist)" value="${String(r.label || "").replace(/"/g, "&quot;")}" />
+          <input type="number" class="mm-pts" data-idx="${idx}" placeholder="+/- pt" value="${Number(r.pts || 0)}" />
+          <button type="button" class="danger mini-btn mm-del" data-idx="${idx}" ${manualRows.length === 1 ? "disabled" : ""}>✕</button>
+        </div>
+      `).join("");
+      wrap.querySelectorAll(".mm-label").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].label = inp.value; }));
+      wrap.querySelectorAll(".mm-pts").forEach(inp => inp.addEventListener("input", () => { manualRows[Number(inp.dataset.idx)].pts = Number(inp.value || 0); calcPreview(); }));
+      wrap.querySelectorAll(".mm-del").forEach(btn => btn.onclick = () => {
+        const i = Number(btn.dataset.idx);
+        if (manualRows.length > 1) { manualRows.splice(i, 1); renderManualRows(); calcPreview(); }
+      });
+    }
+    el("btnAddManualRow").onclick = () => { manualRows.push({ label: "", pts: 0 }); renderManualRows(); };
+
+    function resetStepFlow() {
+      selectedBaseId = null;
+      selectedTaskId = null;
+      selectedJobId = null;
+      selectedComboModIds.clear();
+      selectedGlobalModIds.clear();
+      el("logBloodDonation").checked = false;
+      manualRows = [{ label: "", pts: 0 }];
+      renderManualRows();
+    }
+
+    function computeFlow() {
+      const baseItems = getBaseItems();
+      const baseItem = baseItems.find(b => b.id === selectedBaseId) || null;
+      if (!baseItem) {
+        return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
       }
-      const sorted = [...logs].sort((a, b) => extractDayKey(b).localeCompare(extractDayKey(a)));
-      el("historyList").innerHTML = sorted
-        .map((l) => {
-          const dk = extractDayKey(l);
-          const tag = isCupDay(dk) ? `<span class="badge">Coppa</span>` : "";
-          return `
-            <div class="list-item">
-              <div><strong>${l.playerName}</strong> <span class="muted">${dk}</span>${tag}</div>
-              <span class="pts ${Number(l.points) < 0 ? "neg" : ""}">${Number(l.points)} pt</span>
-            </div>
-          `;
-        })
-        .join("");
+
+      if (baseItem.kind !== "turno") {
+        const bloodPts = Number(state.bloodDonationPts ?? 2);
+        const bloodActive = baseItem.kind === "ferie" && el("logBloodDonation").checked;
+        const comboList = getComboMods(baseItem.id, "", "");
+        const chosenCombo = comboList.filter(m => selectedComboModIds.has(m.id));
+        const globalList = getGlobalModifiers();
+        const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
+        const manualList = getManualModsList();
+
+        const total =
+          Number(baseItem.pts || 0) +
+          (bloodActive ? bloodPts : 0) +
+          chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
+          chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
+          manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+
+        return {
+          ready: true, showStep2: false, showStep3: false, showStep4: true,
+          baseItem, task: null, job: null, comboList, chosenCombo, chosenGlobal, manualList,
+          bloodActive, bloodPts, total, comboLabel: baseItem.label
+        };
+      }
+
+      const tasks = getTasks();
+      const task = tasks.find(t => t.id === selectedTaskId) || null;
+      if (!task) {
+        return { ready: false, showStep2: true, showStep3: false, showStep4: false, baseItem, total: 0 };
+      }
+
+      const jobs = task.jobs || [];
+      const skipJobs = task.skipJobs || jobs.length === 0;
+      if (!skipJobs && !selectedJobId) {
+        return { ready: false, showStep2: true, showStep3: true, showStep4: false, baseItem, task, jobs, total: 0 };
+      }
+
+      const job = skipJobs ? null : (jobs.find(j => j.id === selectedJobId) || null);
+      const jobId = job ? job.id : "";
+      const comboList = getComboMods(baseItem.id, task.id, jobId);
+      const chosenCombo = comboList.filter(m => selectedComboModIds.has(m.id));
+      const globalList = getGlobalModifiers();
+      const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
+      const manualList = getManualModsList();
+
+      const total =
+        Number(baseItem.pts || 0) +
+        Number(task.pts || 0) +
+        Number(job?.pts || 0) +
+        chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
+        chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
+        manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+
+      return {
+        ready: true, showStep2: true, showStep3: !skipJobs, showStep4: true,
+        baseItem, task, job, jobs, comboList, chosenCombo, chosenGlobal, manualList,
+        bloodActive: false, bloodPts: 0, total,
+        comboLabel: `${baseItem.label} · ${task.name}${job ? ` · ${job.name}` : ""}`
+      };
     }
 
-    function renderCupStandings(logs) {
-      populateMonthFilter(logs);
-      const selectedMonth = el("cupMonthFilter").value;
+    function calcPreview() {
+      const flow = computeFlow();
+      el("step2Box").style.display = flow.showStep2 ? "block" : "none";
+      el("step3Box").style.display = flow.showStep3 ? "block" : "none";
+      el("step4Box").style.display = flow.showStep4 ? "block" : "none";
 
-      const cupLogs = logs.filter((l) => {
-        if (!CUP_PLAYERS.includes(l.playerName)) return false;
-        const dk = extractDayKey(l);
-        if (!isCupDay(dk)) return false;
-        if (selectedMonth && selectedMonth !== "ALL" && getMonthKey(dk) !== selectedMonth) {
-          return false;
-        }
-        return true;
-      });
+      if (!flow.showStep4) return flow;
 
-      const daysMap = new Map();
-      cupLogs.forEach((l) => {
-        const dk = extractDayKey(l);
-        if (!daysMap.has(dk)) daysMap.set(dk, []);
-        daysMap.get(dk).push(l);
-      });
+      const isFerie = flow.baseItem?.kind === "ferie";
+      const isRiposo = flow.baseItem?.kind === "riposo";
+      const bloodPts = Number(state.bloodDonationPts ?? 2);
 
-      const stats = new Map(
-        CUP_PLAYERS.map((p) => [p, { wins: 0, points: 0, matches: 0 }])
-      );
+      el("ferieSection").style.display = isFerie ? "block" : "none";
+      el("bloodDonationLabel").textContent = `Donazione sangue (${bloodPts >= 0 ? "+" : ""}${bloodPts})`;
+      el("riposoSection").style.display = isRiposo ? "block" : "none";
+      if (isRiposo) el("riposoInfoText").textContent = `${flow.baseItem.label}: voce esclusa dalla media giornaliera.`;
+      el("step4ComboLabel").textContent = flow.comboLabel || "";
 
-      const daySummaries = [];
-      const sortedDays = Array.from(daysMap.keys()).sort();
-
-      sortedDays.forEach((dayKey) => {
-        const dayLogs = daysMap.get(dayKey);
-        const byePlayer = getCupByePlayer(dayKey);
-        const activePlayers = CUP_PLAYERS.filter((p) => p !== byePlayer);
-
-        const dayScores = new Map();
-        dayLogs.forEach((l) => {
-          if (!activePlayers.includes(l.playerName)) return;
-          const inv = Number(l.points || 0) * -1;
-          dayScores.set(l.playerName, (dayScores.get(l.playerName) || 0) + inv);
+      const comboWrap = el("comboModsWrap");
+      const comboBox = el("comboModsButtons");
+      if (flow.comboList && flow.comboList.length) {
+        comboWrap.style.display = "block";
+        comboBox.innerHTML = flow.comboList.map(m => {
+          const active = selectedComboModIds.has(m.id);
+          return `<button type="button" class="fixed-opt-btn ${Number(m.pts) < 0 ? "neg" : ""} ${active ? "active" : ""}" data-cmod-id="${m.id}">${m.label} (${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)})</button>`;
+        }).join("");
+        comboBox.querySelectorAll("[data-cmod-id]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.cmodId;
+            if (selectedComboModIds.has(id)) selectedComboModIds.delete(id); else selectedComboModIds.add(id);
+            calcPreview();
+          };
         });
+      } else {
+        comboWrap.style.display = "none";
+        comboBox.innerHTML = "";
+      }
 
-        const present = activePlayers
-          .filter((p) => dayScores.has(p))
-          .sort((a, b) => a.localeCompare(b, "it"));
+      const globalList = getGlobalModifiers();
+      const globalWrap = el("globalModsWrap");
+      const globalBox = el("globalModsButtons");
+      if (globalList.length && !isRiposo) {
+        globalWrap.style.display = "block";
+        globalBox.innerHTML = globalList.map(m => {
+          const active = selectedGlobalModIds.has(m.id);
+          return `<button type="button" class="fixed-opt-btn ${m.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-gmod-id="${m.id}">${m.label} (${m.pts >= 0 ? "+" : ""}${m.pts})</button>`;
+        }).join("");
+        globalBox.querySelectorAll("[data-gmod-id]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.gmodId;
+            if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id);
+            calcPreview();
+          };
+        });
+      } else {
+        globalWrap.style.display = "none";
+        globalBox.innerHTML = "";
+      }
 
-        const pairings = [];
-        for (let i = 0; i < present.length - 1; i += 2) {
-          const pA = present[i];
-          const pB = present[i + 1];
-          const sA = dayScores.get(pA);
-          const sB = dayScores.get(pB);
+      el("manualModsSection").style.display = isRiposo ? "none" : "block";
 
-          stats.get(pA).points += sA;
-          stats.get(pB).points += sB;
-          stats.get(pA).matches += 1;
-          stats.get(pB).matches += 1;
+      const parts = [];
+      if (flow.baseItem) parts.push(`${flow.baseItem.label} ${Number(flow.baseItem.pts) >= 0 ? "+" : ""}${Number(flow.baseItem.pts)}`);
+      if (flow.task && Number(flow.task.pts || 0) !== 0) parts.push(`${flow.task.name} ${Number(flow.task.pts) >= 0 ? "+" : ""}${Number(flow.task.pts)}`);
+      if (flow.job && Number(flow.job.pts || 0) !== 0) parts.push(`${flow.job.name} ${Number(flow.job.pts) >= 0 ? "+" : ""}${Number(flow.job.pts)}`);
+      if (flow.bloodActive) parts.push(`Donazione sangue ${bloodPts >= 0 ? "+" : ""}${bloodPts}`);
+      (flow.chosenCombo || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
+      (flow.chosenGlobal || []).forEach(m => parts.push(`${m.label} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
+      (flow.manualList || []).forEach(m => parts.push(`${m.label || "Manuale"} ${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)}`));
 
-          let winner = "Pareggio";
-          if (sA > sB) {
-            stats.get(pA).wins += 1;
-            winner = pA;
-          } else if (sB > sA) {
-            stats.get(pB).wins += 1;
-            winner = pB;
+      el("logPreview").textContent = `Totale: ${flow.total >= 0 ? "+" : ""}${flow.total} pt`;
+      el("logBreakdown").textContent = parts.join(" · ");
+      return flow;
+    }
+
+    function renderLogWizard() {
+      const baseItems = getBaseItems();
+      el("modeGrid").innerHTML = baseItems.map(b => `
+        <button type="button" class="choice-btn ${b.id === selectedBaseId ? "active" : ""}" data-base-id="${b.id}">
+          ${b.label} (${Number(b.pts) >= 0 ? "+" : ""}${Number(b.pts)})
+        </button>
+      `).join("");
+      el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
+        btn.onclick = () => {
+          selectedBaseId = btn.dataset.baseId;
+          selectedTaskId = null;
+          selectedJobId = null;
+          selectedComboModIds.clear();
+          el("logBloodDonation").checked = false;
+          renderLogWizard();
+        };
+      });
+
+      const tasks = getTasks();
+      el("taskGrid").innerHTML = tasks.length
+        ? tasks.map(t => `<button type="button" class="choice-btn ${t.id === selectedTaskId ? "active" : ""}" data-task-id="${t.id}">${t.name}</button>`).join("")
+        : `<div class="muted">Nessuna mansione configurata dall'Admin.</div>`;
+      el("taskGrid").querySelectorAll("[data-task-id]").forEach(btn => {
+        btn.onclick = () => {
+          selectedTaskId = btn.dataset.taskId;
+          selectedJobId = null;
+          selectedComboModIds.clear();
+          renderLogWizard();
+        };
+      });
+
+      const activeTask = tasks.find(t => t.id === selectedTaskId) || null;
+      const jobs = activeTask ? activeTask.jobs : [];
+      el("step3Note").textContent = activeTask ? `Mansione: ${activeTask.name}` : "Sbloccato dopo lo Step 2";
+      el("jobGrid").innerHTML = jobs.map(j => `
+        <button type="button" class="choice-btn ${j.id === selectedJobId ? "active" : ""}" data-job-id="${j.id}">${j.name}</button>
+      `).join("");
+      el("jobGrid").querySelectorAll("[data-job-id]").forEach(btn => {
+        btn.onclick = () => {
+          selectedJobId = btn.dataset.jobId;
+          selectedComboModIds.clear();
+          renderLogWizard();
+        };
+      });
+
+      calcPreview();
+    }
+
+    function renderCalendarCard(cardEl, players, logs) {
+      const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      cardEl.querySelector(".cal-title").textContent = `Calendario · ${monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}`;
+
+      const targetPlayer = isAdmin ? (players.find(p => p.id === el("logPlayer").value) || getMyPlayer()) : getMyPlayer();
+      const firstDow = (new Date(calYear, calMonth, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const today = todayKey();
+
+      const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-`;
+      const playerMonthLogs = targetPlayer ? logs.filter(l => l.playerId === targetPlayer.id && extractDayKey(l).startsWith(monthPrefix)) : [];
+      const loggedDays = new Set(playerMonthLogs.map(extractDayKey));
+      const elapsedDays = Array.from({ length: daysInMonth }, (_, i) => {
+        const dk = `${monthPrefix}${String(i + 1).padStart(2, "0")}`;
+        return dk <= today ? dk : null;
+      }).filter(Boolean);
+      const missingCount = targetPlayer ? elapsedDays.filter(dk => !loggedDays.has(dk)).length : 0;
+
+      cardEl.querySelector(".cal-summary").textContent = targetPlayer
+        ? `Giocatore: ${targetPlayer.name} · Giorni caricati: ${loggedDays.size} · Buchi fino a oggi: ${missingCount} · Blocco utente: ${LOCK_HOURS}h`
+        : "Accedi o seleziona un giocatore per tracciare i buchi.";
+
+      const dows = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div class="cal-day empty"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${monthPrefix}${String(d).padStart(2, "0")}`;
+        const dayLogs = logs.filter(l => extractDayKey(l) === dk);
+        const mineHas = targetPlayer && dayLogs.some(l => l.playerId === targetPlayer.id);
+        const isMissing = targetPlayer && dk <= today && !mineHas;
+        const cls = [
+          "cal-day",
+          dk === selectedCalDayKey ? "selected" : "",
+          mineHas ? "has-log" : "",
+          isMissing ? "missing" : ""
+        ].filter(Boolean).join(" ");
+        const tag = mineHas ? `${dayLogs.filter(l => l.playerId === targetPlayer.id).reduce((s, x) => s + Number(x.points || 0), 0)}pt` : (isMissing ? "Manca" : (dayLogs.length ? `${dayLogs.length} reg` : "—"));
+        html += `<button type="button" class="${cls}" data-cal-day="${dk}"><span class="cal-num">${d}</span><span class="cal-tag">${tag}</span></button>`;
+      }
+      cardEl.querySelector(".cal-body").innerHTML = html;
+
+      const dayLogs = logs.filter(l => extractDayKey(l) === selectedCalDayKey);
+      const lockMsg = isAdmin ? "Admin: modifica/inserimento sempre sbloccati" : `Utente: modifica consentita solo entro ${LOCK_HOURS}h dal caricamento`;
+      cardEl.querySelector(".cal-detail").innerHTML = `
+        <div class="list-item" style="margin-bottom:6px;">
+          <div><strong>Giorno ${selectedCalDayKey}</strong><div class="muted">${lockMsg}</div></div>
+          <button type="button" class="mini-btn cal-go-log">Inserisci qui</button>
+        </div>
+        ${dayLogs.length ? dayLogs.map(l => {
+          const canMod = canModifyLog(l);
+          const ageTxt = l.createdAtMs ? `${Math.floor((Date.now() - l.createdAtMs) / 3600000)}h fa` : "storico";
+          return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"} <span class="muted">(${ageTxt})</span></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">Bloccato</span>`}</div></div>`;
+        }).join("") : `<div class="muted">Nessuna registrazione in questa data.</div>`}
+      `;
+
+      cardEl.querySelector(".cal-prev").onclick = () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } render(); };
+      cardEl.querySelector(".cal-next").onclick = () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } render(); };
+      cardEl.querySelectorAll("[data-cal-day]").forEach(btn => btn.onclick = () => {
+        selectedCalDayKey = btn.dataset.calDay;
+        el("logDayKey").value = selectedCalDayKey;
+        render();
+      });
+      cardEl.querySelectorAll(".cal-go-log").forEach(btn => btn.onclick = () => {
+        el("logDayKey").value = selectedCalDayKey;
+        document.querySelector('[data-tab="log"]').click();
+      });
+      bindDeleteLogButtons(cardEl);
+    }
+
+    function bindDeleteLogButtons(root = document) {
+      root.querySelectorAll("[data-del-log]").forEach(btn => {
+        btn.onclick = async () => {
+          const target = state.logs.find(x => x.id === btn.dataset.delLog);
+          if (!target || !canModifyLog(target)) {
+            return alert(`Blocco ${LOCK_HOURS} ore attivo: solo l'Admin può rimuovere o modificare questa voce.`);
           }
-          pairings.push(`${pA} (${sA}) vs ${pB} (${sB}) → <strong>${winner}</strong>`);
-        }
-
-        daySummaries.push({ dayKey, byePlayer, pairings });
+          state.logs = state.logs.filter(x => x.id !== btn.dataset.delLog);
+          await saveState();
+        };
       });
+    }
 
-      const latestDay = sortedDays[sortedDays.length - 1];
-      el("cupByeBanner").innerHTML = latestDay
-        ? `<span class="muted">Ultima giornata (${latestDay}):</span><span class="badge">Riposa: ${getCupByePlayer(latestDay)}</span>`
-        : "";
+    function renderMonths(players, logs) {
+      if (!logs.length) { el("monthsList").innerHTML = `<div class="muted">Nessun dato mensile disponibile.</div>`; return; }
+      const byMonth = new Map();
+      logs.forEach(l => { const mk = extractMonthKey(l); if (!byMonth.has(mk)) byMonth.set(mk, []); byMonth.get(mk).push(l); });
+      el("monthsList").innerHTML = [...byMonth.keys()].sort().reverse().map(mk => {
+        const mLogs = byMonth.get(mk);
+        const scores = Object.fromEntries(players.map(p => [p.id, 0]));
+        mLogs.forEach(l => scores[l.playerId] = (scores[l.playerId] || 0) + Number(l.points || 0));
+        const entries = Object.entries(scores).map(([pid, pts]) => {
+          const p = players.find(x => x.id === pid);
+          const name = p ? p.name : (mLogs.find(x => x.playerId === pid)?.playerName || "Giocatore");
+          const { avg, days } = computeDailyAverage(pid, mLogs);
+          return { pid, name, avatarUrl: p?.avatarUrl || "", pts, avg, days };
+        }).filter(x => x.days > 0 || x.pts !== 0).sort((a, b) => b.pts - a.pts);
+        const label = formatMonthLabel(mk);
+        return `<div class="month-block"><h3>${label.charAt(0).toUpperCase() + label.slice(1)}</h3>${entries.map((e, i) => `
+          <div class="list-item"><div class="player-row"><div class="avatar">${e.avatarUrl ? `<img src="${e.avatarUrl}" alt="" />` : e.name.slice(0, 2).toUpperCase()}</div><strong>#${i + 1} ${e.name}</strong></div><div class="rank-meta"><div class="pts ${e.pts < 0 ? "neg" : ""}">${e.pts >= 0 ? "+" : ""}${e.pts} pt</div><div class="muted">${e.avg === null ? "media n/d" : `media ${e.avg.toFixed(1)}/g (${e.days}g)`}</div></div></div>
+        `).join("")}</div>`;
+      }).join("");
+    }
 
-      const ranking = Array.from(stats.entries()).sort((a, b) => {
-        if (b[1].wins !== a[1].wins) return b[1].wins - a[1].wins;
-        if (b[1].points !== a[1].points) return b[1].points - a[1].points;
-        return a[0].localeCompare(b[0], "it");
+    function renderAdminJobsSection(tasks) {
+      const prevTaskId = el("jobTaskSelect").value;
+      el("jobTaskSelect").innerHTML = tasks.length
+        ? tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("")
+        : `<option value="">Nessuna mansione</option>`;
+      if (tasks.some(t => t.id === prevTaskId)) el("jobTaskSelect").value = prevTaskId;
+
+      const activeTask = tasks.find(t => t.id === el("jobTaskSelect").value) || null;
+      const jobs = activeTask ? activeTask.jobs : [];
+      el("adminJobsForTask").innerHTML = !activeTask
+        ? `<div class="muted">Crea prima una mansione.</div>`
+        : activeTask.skipJobs
+          ? `<div class="muted">Questa mansione ha attivo "Salta Step 3".</div>`
+          : jobs.length
+            ? jobs.map(j => `
+                <div class="list-item">
+                  <span><strong>${j.name}</strong> (${Number(j.pts || 0) >= 0 ? "+" : ""}${Number(j.pts || 0)} pt)</span>
+                  <div class="actions-inline">
+                    <button type="button" class="secondary mini-btn" data-edit-job="${j.id}">Modifica</button>
+                    <button type="button" class="danger mini-btn" data-del-job="${j.id}">Elimina</button>
+                  </div>
+                </div>
+              `).join("")
+            : `<div class="muted">Nessun lavoro collegato a ${activeTask.name}.</div>`;
+
+      document.querySelectorAll("[data-edit-job]").forEach(btn => btn.onclick = () => {
+        if (!activeTask) return;
+        const j = activeTask.jobs.find(x => x.id === btn.dataset.editJob); if (!j) return;
+        editingJobId = j.id;
+        el("jobItemName").value = j.name;
+        el("jobItemPts").value = Number(j.pts || 0);
+        el("btnSaveJobForTask").textContent = "Aggiorna";
+        el("btnCancelEditJob").style.display = "block";
       });
+      document.querySelectorAll("[data-del-job]").forEach(btn => btn.onclick = async () => {
+        if (!activeTask) return;
+        state.tasks = getTasks().map(t => t.id === activeTask.id
+          ? { ...t, jobs: t.jobs.filter(x => x.id !== btn.dataset.delJob) }
+          : t
+        );
+        if (editingJobId === btn.dataset.delJob) el("btnCancelEditJob").click();
+        await saveState();
+      });
+    }
 
-      if (!cupLogs.length) {
-        el("cupStandingsList").innerHTML = `<div class="muted">Nessun turno di lunedì o venerdì registrato per il filtro selezionato.</div>`;
-      } else {
-        el("cupStandingsList").innerHTML = ranking
-          .map(([name, s], idx) => `
-            <div class="list-item">
-              <div><strong>#${idx + 1} ${name}</strong> <span class="muted">(${s.matches} match)</span></div>
-              <div class="rank-meta">
-                <div class="pts ${s.points < 0 ? "neg" : ""}">${s.points} pt inv.</div>
-                <div class="muted">Vittorie dirette: ${s.wins}</div>
-              </div>
-            </div>
-          `)
-          .join("");
-      }
+    function renderAdminComboSelectors(baseItems, tasks) {
+      const prevBase = el("comboBaseSelect").value;
+      el("comboBaseSelect").innerHTML = baseItems.map(b => `<option value="${b.id}">${b.label}</option>`).join("");
+      if (baseItems.some(b => b.id === prevBase)) el("comboBaseSelect").value = prevBase;
 
-      if (!daySummaries.length) {
-        el("cupMatchesList").innerHTML = `<div class="muted">Nessuna giornata disponibile.</div>`;
-      } else {
-        el("cupMatchesList").innerHTML = daySummaries
-          .reverse()
-          .map((d) => `
-            <div class="list-item">
-              <div>
-                <strong>${d.dayKey}</strong> <span class="badge">Riposo: ${d.byePlayer}</span>
-                <div class="muted">${d.pairings.join(" · ") || "Nessuna coppia completa"}</div>
-              </div>
-            </div>
-          `)
-          .join("");
-      }
+      const activeBase = baseItems.find(b => b.id === el("comboBaseSelect").value) || baseItems[0];
+      const isTurno = activeBase?.kind === "turno";
+
+      const prevTask = el("comboTaskSelect").value;
+      el("comboTaskSelect").innerHTML = `<option value="">— Nessuna (Feria/Base) —</option>` + tasks.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      if (isTurno && tasks.some(t => t.id === prevTask)) el("comboTaskSelect").value = prevTask;
+      else if (!isTurno) el("comboTaskSelect").value = "";
+      el("comboTaskSelect").disabled = !isTurno;
+
+      const activeTask = tasks.find(t => t.id === el("comboTaskSelect").value) || null;
+      const jobs = activeTask ? activeTask.jobs : [];
+      const prevJob = el("comboJobSelect").value;
+      el("comboJobSelect").innerHTML = `<option value="">— Nessun lavoro —</option>` + jobs.map(j => `<option value="${j.id}">${j.name}</option>`).join("");
+      if (jobs.some(j => j.id === prevJob)) el("comboJobSelect").value = prevJob;
+      else el("comboJobSelect").value = "";
+
+      const key = makeComboKey(activeBase?.id || "", activeTask?.id || "", el("comboJobSelect").value || "");
+      const list = getComboMods(activeBase?.id || "", activeTask?.id || "", el("comboJobSelect").value || "");
+      el("adminComboMods").innerHTML = list.length
+        ? list.map(m => `<div class="list-item"><span><strong>${m.label}</strong> (${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)} pt)</span><button type="button" class="danger mini-btn" data-del-cmod="${m.id}" data-ckey="${key}">Elimina</button></div>`).join("")
+        : `<div class="muted">Nessun bonus/malus fisso per questa combinazione.</div>`;
+
+      el("adminComboMods").querySelectorAll("[data-del-cmod]").forEach(btn => {
+        btn.onclick = async () => {
+          const k = btn.dataset.ckey;
+          const cur = Array.isArray(state.comboMods?.[k]) ? state.comboMods[k] : [];
+          state.comboMods = { ...(state.comboMods || {}), [k]: cur.filter(x => x.id !== btn.dataset.delCmod) };
+          await saveState();
+        };
+      });
     }
 
     function render() {
-      renderGeneralRank(state.logs);
-      renderHistory(state.logs);
-      renderCupStandings(state.logs);
+      if (state.headerStickerUrl) {
+        el("headerStickerImg").src = state.headerStickerUrl;
+        el("headerStickerBox").classList.add("show");
+      } else {
+        el("headerStickerImg").removeAttribute("src");
+        el("headerStickerBox").classList.remove("show");
+      }
+
+      el("authInfo").textContent = currentUser ? `Connesso come ${currentUser.displayName || currentUser.email}` : "Non hai ancora effettuato l'accesso con Google.";
+      el("btnGoogleLogin").style.display = currentUser ? "none" : "inline-block";
+      el("btnGoogleLogout").style.display = currentUser ? "inline-block" : "none";
+
+      el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
+
+      const baseItems = getBaseItems();
+      const players = state.players || [];
+      const logs = state.logs || [];
+      const tasks = getTasks();
+      const globalMods = getGlobalModifiers();
+      const myPlayer = getMyPlayer();
+
+      el("myPlayerBox").innerHTML = !currentUser
+        ? "Accedi con Google qui sopra per creare o collegare il tuo giocatore."
+        : myPlayer
+          ? `<div class="player-row"><div class="avatar">${myPlayer.avatarUrl ? `<img src="${myPlayer.avatarUrl}" alt="" />` : myPlayer.name.slice(0, 2).toUpperCase()}</div><div>Giocatore collegato: <strong>${myPlayer.name}</strong></div></div>`
+          : "Non hai ancora un giocatore collegato. Crealo qui sotto:";
+      el("createPlayerRow").style.display = (!currentUser || myPlayer) ? "none" : "grid";
+      el("myProfileEditBox").style.display = (currentUser && myPlayer) ? "block" : "none";
+      if (myPlayer && document.activeElement !== el("myRenameInput")) {
+        el("myRenameInput").value = myPlayer.name;
+      }
+
+      el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
+      if (isAdmin) {
+        const prev = el("logPlayer").value;
+        el("logPlayer").innerHTML = players.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+        if (players.some(p => p.id === prev)) el("logPlayer").value = prev;
+        const activeAdminPlayer = players.find(p => p.id === el("logPlayer").value) || myPlayer;
+        el("logPlayerChip").textContent = activeAdminPlayer ? `Giocatore: ${activeAdminPlayer.name}` : "Giocatore: nessuno";
+      } else {
+        el("logPlayerChip").textContent = myPlayer ? `Giocatore: ${myPlayer.name}` : (currentUser ? "Crea prima il tuo giocatore nella scheda Classifica" : "Accedi con Google per collegare il tuo giocatore");
+      }
+
+      const scores = Object.fromEntries(players.map(p => [p.id, 0]));
+      logs.forEach(l => { if (scores[l.playerId] !== undefined) scores[l.playerId] += Number(l.points || 0); });
+      const ranked = [...players].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
+
+      el("statPlayers").textContent = players.length;
+      el("statLogs").textContent = logs.length;
+      el("statLeader").textContent = ranked[0] ? ranked[0].name.split(" ")[0] : "-";
+
+      el("rankList").innerHTML = ranked.length ? ranked.map((p, i) => {
+        const pts = scores[p.id] || 0;
+        const mine = currentUser && p.ownerUid === currentUser.uid ? " · Tu" : "";
+        const { avg, days } = computeDailyAverage(p.id, logs);
+        return `<div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><div><strong>#${i + 1} ${p.name}</strong><span class="muted">${mine}</span></div></div><div class="rank-meta"><div class="pts ${pts < 0 ? "neg" : ""}">${pts >= 0 ? "+" : ""}${pts} pt</div><div class="muted">${avg === null ? "media n/d" : `media ${avg.toFixed(1)}/g (${days}g)`}</div></div></div>`;
+      }).join("") : `<div class="muted">Nessun giocatore.</div>`;
+
+      renderLogWizard();
+
+      el("historyList").innerHTML = logs.length ? [...logs].reverse().map(l => {
+        const dk = extractDayKey(l);
+        const canMod = canModifyLog(l);
+        return `<div class="list-item"><div><strong>${l.playerName}</strong> · ${l.summary || l.taskName || "Turno"}<div class="muted">${dk} · ${l.date || ""}</div></div><div class="actions-inline"><span class="pts ${l.points < 0 ? "neg" : ""}">${l.points >= 0 ? "+" : ""}${l.points}</span>${canMod ? `<button type="button" class="danger mini-btn" data-del-log="${l.id}">✕</button>` : `<span class="pill">48h</span>`}</div></div>`;
+      }).join("") : `<div class="muted">Nessuna registrazione.</div>`;
+      bindDeleteLogButtons(el("historyList"));
+
+      renderMonths(players, logs);
+      renderCalendarCard(calRank, players, logs);
+      renderCalendarCard(calLog, players, logs);
+
+      el("rulesTasks").innerHTML = tasks.length ? tasks.map(t => `
+        <div class="list-item">
+          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `Lavori: ${t.jobs.map(j => `${j.name} (${j.pts >= 0 ? "+" : ""}${j.pts})`).join(", ") || "—"}`}</div></div>
+        </div>
+      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+
+      const bloodPts = Number(state.bloodDonationPts ?? 2);
+      el("rulesMods").innerHTML = `
+        ${baseItems.map(b => `<div class="list-item"><div>${b.label} (${b.kind}${b.excludeAvg ? ", escluso media" : ""})</div><div class="pts ${b.pts < 0 ? "neg" : ""}">${b.pts >= 0 ? "+" : ""}${b.pts}</div></div>`).join("")}
+        <div class="list-item"><div>Donazione sangue (in Feria)</div><div class="pts ${bloodPts < 0 ? "neg" : ""}">${bloodPts >= 0 ? "+" : ""}${bloodPts}</div></div>
+        ${globalMods.map(m => `<div class="list-item"><div>Globale: ${m.label}</div><div class="pts ${m.pts < 0 ? "neg" : ""}">${m.pts >= 0 ? "+" : ""}${m.pts}</div></div>`).join("")}
+      `;
+
+      el("adminBaseItems").innerHTML = baseItems.map(b => `
+        <div class="list-item">
+          <div><strong>${b.label}</strong> (${b.pts >= 0 ? "+" : ""}${b.pts} pt)<div class="muted">${b.kind}${b.excludeAvg ? " · escluso media" : ""}</div></div>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-edit-base="${b.id}">Modifica</button>
+            <button type="button" class="danger mini-btn" data-del-base="${b.id}">Elimina</button>
+          </div>
+        </div>
+      `).join("");
+
+      el("adminTasks").innerHTML = tasks.length ? tasks.map(t => `
+        <div class="list-item">
+          <div><strong>${t.name}</strong> (${t.pts >= 0 ? "+" : ""}${t.pts} pt)<div class="muted">${t.skipJobs ? "Salta Step 3" : `${t.jobs.length} lavori`}</div></div>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-edit-task="${t.id}">Modifica</button>
+            <button type="button" class="danger mini-btn" data-del-task="${t.id}">Elimina</button>
+          </div>
+        </div>
+      `).join("") : `<div class="muted">Nessuna mansione.</div>`;
+
+      renderAdminJobsSection(tasks);
+      renderAdminComboSelectors(baseItems, tasks);
+
+      el("adminGlobalMods").innerHTML = globalMods.length ? globalMods.map(m => `
+        <div class="list-item"><span><strong>${m.label}</strong> (${m.pts >= 0 ? "+" : ""}${m.pts} pt)</span><div class="actions-inline"><button type="button" class="secondary mini-btn" data-edit-gmod="${m.id}">Modifica</button><button type="button" class="danger mini-btn" data-del-gmod="${m.id}">Elimina</button></div></div>
+      `).join("") : `<div class="muted">Nessun bonus/malus globale configurato.</div>`;
+
+      el("adminPlayers").innerHTML = players.map(p => `
+        <div class="list-item"><div class="player-row"><div class="avatar">${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" />` : p.name.slice(0, 2).toUpperCase()}</div><span>${p.name}</span></div><button type="button" class="danger mini-btn" data-del-player="${p.id}">Rimuovi</button></div>
+      `).join("");
+
+      document.querySelectorAll("[data-edit-base]").forEach(btn => btn.onclick = () => {
+        const b = baseItems.find(x => x.id === btn.dataset.editBase); if (!b) return;
+        editingBaseItemId = b.id;
+        el("baseItemLabel").value = b.label; el("baseItemPts").value = b.pts; el("baseItemKind").value = b.kind; el("baseItemExcludeAvg").checked = Boolean(b.excludeAvg);
+        el("btnSaveBaseItem").textContent = "Aggiorna Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "block";
+      });
+      document.querySelectorAll("[data-del-base]").forEach(btn => btn.onclick = async () => {
+        if (baseItems.length <= 1) return alert("Deve restare almeno un turno/voce base.");
+        state.baseItems = baseItems.filter(x => x.id !== btn.dataset.delBase);
+        if (selectedBaseId === btn.dataset.delBase) selectedBaseId = null;
+        await saveState();
+      });
+      document.querySelectorAll("[data-edit-task]").forEach(btn => btn.onclick = () => {
+        const t = tasks.find(x => x.id === btn.dataset.editTask); if (!t) return;
+        editingTaskId = t.id;
+        el("taskName").value = t.name; el("taskPts").value = t.pts; el("taskSkipJobs").checked = t.skipJobs;
+        el("btnAddTask").textContent = "Aggiorna Mansione"; el("btnCancelEditTask").style.display = "block";
+      });
+      document.querySelectorAll("[data-del-task]").forEach(btn => btn.onclick = async () => {
+        state.tasks = getTasks().filter(x => x.id !== btn.dataset.delTask);
+        if (selectedTaskId === btn.dataset.delTask) selectedTaskId = null;
+        await saveState();
+      });
+      document.querySelectorAll("[data-edit-gmod]").forEach(btn => btn.onclick = () => {
+        const m = (state.modifiers || []).find(x => x.id === btn.dataset.editGmod); if (!m) return;
+        editingGlobalModId = m.id;
+        el("globalModLabel").value = m.label; el("globalModPts").value = Number(m.pts || 0);
+        el("btnAddGlobalMod").textContent = "Aggiorna"; el("btnCancelEditGlobalMod").style.display = "block";
+      });
+      document.querySelectorAll("[data-del-gmod]").forEach(btn => btn.onclick = async () => {
+        state.modifiers = (state.modifiers || []).filter(x => x.id !== btn.dataset.delGmod);
+        selectedGlobalModIds.delete(btn.dataset.delGmod);
+        await saveState();
+      });
+      document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => {
+        state.players = players.filter(x => x.id !== btn.dataset.delPlayer);
+        await saveState();
+      });
     }
 
-    document.querySelectorAll(".nav button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-        btn.classList.add("active");
-        el("tab-" + btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "cup") renderCupStandings(state.logs);
+    // Profilo utente
+    el("btnRenameMyPlayer").onclick = async () => {
+      const mine = getMyPlayer();
+      if (!currentUser || !mine) return;
+      const newName = el("myRenameInput").value.trim();
+      if (!newName) return alert("Inserisci un nome valido.");
+      state.players = (state.players || []).map(p => p.id === mine.id ? { ...p, name: newName } : p);
+      state.logs = (state.logs || []).map(l => l.playerId === mine.id ? { ...l, playerName: newName } : l);
+      await saveState();
+      alert("Nome giocatore aggiornato!");
+    };
+
+    el("btnPickMyAvatar").onclick = () => { if (!currentUser || !getMyPlayer()) return; el("myAvatarFile").click(); };
+    el("myAvatarFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; const mine = getMyPlayer(); if (!f || !mine) return;
+      const dataUrl = await fileToCompressedDataUrl(f, 240, 0.78);
+      state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: dataUrl } : p);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveMyAvatar").onclick = async () => {
+      const mine = getMyPlayer(); if (!mine) return;
+      state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: "" } : p);
+      await saveState();
+    };
+
+    // Header sticker Admin
+    el("btnPickSticker").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("headerStickerFile").click(); };
+    el("headerStickerFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f || !isAdmin) return;
+      state.headerStickerUrl = await fileToCompressedDataUrl(f, 220, 0.82);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
+
+    // Auth Google
+    el("btnGoogleLogin").onclick = async () => {
+      try { await signInWithPopup(auth, provider); }
+      catch (err) {
+        if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment" || err?.code === "auth/cancelled-popup-request") await signInWithRedirect(auth, provider);
+        else alert("Accesso Google non riuscito: " + (err?.message || err));
+      }
+    };
+    el("btnGoogleLogout").onclick = async () => { await signOut(auth); };
+
+    el("btnCreateMyPlayer").onclick = async () => {
+      if (!currentUser) return alert("Accedi prima con Google.");
+      if (getMyPlayer()) return alert("Hai già un giocatore collegato.");
+      const name = el("selfPlayerName").value.trim(); if (!name) return alert("Inserisci il nome del tuo giocatore.");
+      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: currentUser.uid, ownerEmail: (currentUser.email || "").toLowerCase() });
+      el("selfPlayerName").value = ""; await saveState();
+    };
+
+    el("logDayKey").addEventListener("change", () => { selectedCalDayKey = el("logDayKey").value || todayKey(); render(); });
+    el("logPlayer").addEventListener("change", render);
+    el("logBloodDonation").addEventListener("change", calcPreview);
+
+    el("btnSaveLog").onclick = async () => {
+      if (!currentUser && !isAdmin) return alert("Accedi con Google per registrare.");
+      const myPlayer = getMyPlayer();
+      const player = isAdmin ? (state.players.find(p => p.id === el("logPlayer").value) || myPlayer) : myPlayer;
+      if (!player) return alert("Crea prima il tuo giocatore nella scheda Classifica.");
+      const flow = computeFlow();
+      if (!flow.ready) return alert("Completa i passaggi richiesti prima di salvare.");
+
+      const dayKey = el("logDayKey").value || todayKey();
+      const now = new Date();
+      const summary = flow.baseItem.kind === "turno"
+        ? `${flow.baseItem.label} · ${flow.task.name}${flow.job ? ` · ${flow.job.name}` : ""}`
+        : flow.baseItem.label;
+
+      state.logs.push({
+        id: "l_" + Date.now(),
+        createdAtMs: Date.now(),
+        ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
+        playerId: player.id,
+        playerName: player.name,
+        baseId: flow.baseItem.id,
+        baseLabel: flow.baseItem.label,
+        baseMode: flow.baseItem.kind,
+        excludeAvg: Boolean(flow.baseItem.excludeAvg),
+        taskId: flow.task ? flow.task.id : "",
+        taskName: flow.task ? flow.task.name : flow.baseItem.label,
+        jobId: flow.job ? flow.job.id : "",
+        jobName: flow.job ? flow.job.name : "",
+        summary,
+        bloodDonation: Boolean(flow.bloodActive),
+        comboMods: flow.chosenCombo || [],
+        globalMods: flow.chosenGlobal || [],
+        manualMods: flow.manualList || [],
+        points: flow.total,
+        dayKey,
+        date: now.toLocaleString("it-IT")
       });
+
+      selectedCalDayKey = dayKey;
+      const [y, m] = dayKey.split("-");
+      calYear = Number(y); calMonth = Number(m) - 1;
+      resetStepFlow();
+      await saveState();
+      alert("Salvato!");
+    };
+
+    // Admin PIN & azioni
+    el("btnUnlock").onclick = () => {
+      if (el("pinInput").value.trim() === (state.adminPin || "123456")) {
+        isAdmin = true; el("adminBadge").textContent = "Admin"; el("adminLockCard").style.display = "none"; el("adminPanel").style.display = "block"; render();
+      } else alert("PIN errato.");
+    };
+    el("btnLockAdmin").onclick = () => {
+      isAdmin = false; el("pinInput").value = ""; el("adminBadge").textContent = "Ospite"; el("adminLockCard").style.display = "block"; el("adminPanel").style.display = "none"; render();
+    };
+
+    el("btnCancelEditBaseItem").onclick = () => {
+      editingBaseItemId = null; el("baseItemLabel").value = ""; el("baseItemPts").value = 0; el("baseItemKind").value = "turno"; el("baseItemExcludeAvg").checked = false;
+      el("btnSaveBaseItem").textContent = "Aggiungi Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "none";
+    };
+    el("btnSaveBaseItem").onclick = async () => {
+      const label = el("baseItemLabel").value.trim(); if (!label) return alert("Inserisci il nome del turno/voce.");
+      const payload = { label, pts: Number(el("baseItemPts").value || 0), kind: el("baseItemKind").value, excludeAvg: el("baseItemExcludeAvg").checked };
+      const cur = getBaseItems();
+      state.baseItems = editingBaseItemId ? cur.map(b => b.id === editingBaseItemId ? { ...b, ...payload } : b) : [...cur, { id: "b_" + Date.now(), ...payload }];
+      el("btnCancelEditBaseItem").click();
+      await saveState();
+    };
+
+    el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
+
+    el("btnCancelEditTask").onclick = () => {
+      editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false;
+      el("btnAddTask").textContent = "Salva Mansione"; el("btnCancelEditTask").style.display = "none";
+    };
+    el("btnAddTask").onclick = async () => {
+      const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
+      const skipJobs = el("taskSkipJobs").checked;
+      const pts = Number(el("taskPts").value || 0);
+      const cur = getTasks();
+      state.tasks = editingTaskId
+        ? cur.map(t => t.id === editingTaskId ? { ...t, name, pts, skipJobs, jobs: skipJobs ? [] : t.jobs } : t)
+        : [...cur, { id: "m_" + Date.now(), name, pts, skipJobs, jobs: [] }];
+      el("btnCancelEditTask").click();
+      await saveState();
+    };
+    el("btnSeedTasks").onclick = async () => {
+      if (!confirm("Ripristinare Mansioni e Lavori base?")) return;
+      state.tasks = structuredClone(DEFAULT_TASKS);
+      await saveState();
+    };
+
+    el("jobTaskSelect").addEventListener("change", () => {
+      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0; el("btnCancelEditJob").style.display = "none";
+      renderAdminJobsSection(getTasks());
     });
+    el("btnCancelEditJob").onclick = () => {
+      editingJobId = null; el("jobItemName").value = ""; el("jobItemPts").value = 0;
+      el("btnSaveJobForTask").textContent = "Salva"; el("btnCancelEditJob").style.display = "none";
+    };
+    el("btnSaveJobForTask").onclick = async () => {
+      const taskId = el("jobTaskSelect").value;
+      const name = el("jobItemName").value.trim();
+      const pts = Number(el("jobItemPts").value || 0);
+      if (!taskId) return alert("Seleziona una mansione.");
+      if (!name) return alert("Inserisci il nome del lavoro.");
+      state.tasks = getTasks().map(t => {
+        if (t.id !== taskId) return t;
+        const jobs = editingJobId
+          ? t.jobs.map(j => j.id === editingJobId ? { ...j, name, pts } : j)
+          : [...t.jobs, { id: "j_" + Date.now(), name, pts }];
+        return { ...t, skipJobs: false, jobs };
+      });
+      el("btnCancelEditJob").click();
+      await saveState();
+    };
 
-    el("cupMonthFilter").addEventListener("change", () => renderCupStandings(state.logs));
+    el("comboBaseSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
+    el("comboTaskSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
+    el("comboJobSelect").addEventListener("change", () => renderAdminComboSelectors(getBaseItems(), getTasks()));
 
-    el("logForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const playerName = el("logPlayer").value;
-      const dayKey = el("logDate").value;
-      const points = Number(el("logPoints").value);
-      state.logs.push({ playerName, dayKey, points });
-      render();
-      e.target.reset();
-      el("logDate").value = dayKey;
-    });
+    el("btnAddComboMod").onclick = async () => {
+      const label = el("comboModLabel").value.trim();
+      const pts = Number(el("comboModPts").value || 0);
+      if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
+      const baseId = el("comboBaseSelect").value || "";
+      const taskId = el("comboTaskSelect").value || "";
+      const jobId = el("comboJobSelect").value || "";
+      const key = makeComboKey(baseId, taskId, jobId);
+      const cur = Array.isArray(state.comboMods?.[key]) ? state.comboMods[key] : [];
+      state.comboMods = { ...(state.comboMods || {}), [key]: [...cur, { id: "cm_" + Date.now(), label, pts }] };
+      el("comboModLabel").value = ""; el("comboModPts").value = 0;
+      await saveState();
+    };
 
-    el("seedDemoBtn").addEventListener("click", () => {
-      state.logs = [
-        { playerName: "Andrea", dayKey: "2026-12-18", points: 4 },
-        { playerName: "Claudio", dayKey: "2026-12-18", points: 9 },
-        { playerName: "Federico", dayKey: "2026-12-18", points: 2 },
-        { playerName: "Giulia", dayKey: "2026-12-18", points: 7 },
-        { playerName: "Ivan", dayKey: "2026-12-18", points: 5 },
-        { playerName: "Lidia", dayKey: "2026-12-18", points: 6 },
-        { playerName: "Massimo", dayKey: "2026-12-18", points: 8 },
-        { playerName: "Mirko", dayKey: "2026-12-18", points: 1 },
-        { playerName: "Roberto", dayKey: "2026-12-18", points: 3 }
-      ];
-      render();
-    });
+    el("btnCancelEditGlobalMod").onclick = () => {
+      editingGlobalModId = null; el("globalModLabel").value = ""; el("globalModPts").value = 0;
+      el("btnAddGlobalMod").textContent = "Salva"; el("btnCancelEditGlobalMod").style.display = "none";
+    };
+    el("btnAddGlobalMod").onclick = async () => {
+      const label = el("globalModLabel").value.trim(); const pts = Number(el("globalModPts").value || 0);
+      if (!label || pts === 0) return alert("Inserisci nome e punti != 0.");
+      if (!Array.isArray(state.modifiers)) state.modifiers = [];
+      if (editingGlobalModId) state.modifiers = state.modifiers.map(m => m.id === editingGlobalModId ? { ...m, label, pts } : m);
+      else state.modifiers.push({ id: "gm_" + Date.now(), label, pts });
+      el("btnCancelEditGlobalMod").click();
+      await saveState();
+    };
 
-    populateSelects();
-    el("rulesList").innerHTML = CUP_PLAYERS.map((p) => `<div class="list-item">${p}</div>`).join("");
-    render();
+    el("btnAddPlayer").onclick = async () => {
+      const name = el("newPlayerName").value.trim(); if (!name) return;
+      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: "", ownerEmail: "" });
+      el("newPlayerName").value = ""; await saveState();
+    };
+
+    el("btnChangePin").onclick = async () => {
+      const pin = el("newPinInput").value.trim(); if (!/^\d{6}$/.test(pin)) return alert("Servono 6 cifre.");
+      state.adminPin = pin; el("newPinInput").value = ""; await saveState(); alert("PIN aggiornato.");
+    };
+    el("btnResetPoints").onclick = async () => { if (!confirm("Azzerare punti e storico?")) return; state.logs = []; await saveState(); };
+    el("btnWipeDb").onclick = async () => { if (!confirm("Svuotare mansioni e storico?")) return; state.tasks = []; state.logs = []; await saveState(); };
+
+    renderManualRows();
+    getRedirectResult(auth).catch(() => {});
+    onAuthStateChanged(auth, (user) => { currentUser = user; render(); });
+
+    try {
+      const snap = await getDoc(stateRef);
+      if (!snap.exists()) await setDoc(stateRef, DEFAULT_STATE);
+      onSnapshot(stateRef, (docSnap) => {
+        if (docSnap.exists()) {
+          state = { ...structuredClone(DEFAULT_STATE), ...docSnap.data() };
+          clearError();
+          render();
+        }
+      }, (err) => showError(err.message));
+    } catch (err) { showError(err.message); }
   </script>
 </body>
 </html>
