@@ -53,7 +53,12 @@
       display: none; align-items: center; justify-content: center;
     }
     .sticker-box.show { display: flex; }
-    .sticker-box img, .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sticker-box img, .avatar img, .cup-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cup-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .cup-hero-box {
+      width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--line); background: var(--panel-2);
+    }
     .avatar {
       width: 42px; height: 42px; border-radius: 999px; flex-shrink: 0;
       overflow: hidden; border: 1px solid var(--line); background: var(--panel);
@@ -110,7 +115,6 @@
       color: var(--accent);
       border-color: var(--accent);
     }
-    .checks { display: grid; gap: 8px; margin-top: 8px; }
     .check {
       display: flex; align-items: center; gap: 10px;
       background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
@@ -204,11 +208,11 @@
 <body>
   <nav class="nav">
     <button type="button" class="active" data-tab="rank">Classifica</button>
-    <button type="button" data-tab="log">Registra</button>
-    <button type="button" data-tab="history">Storico</button>
-    <button type="button" data-tab="rules">Listone</button>
-    <button type="button" data-tab="months">Mesi</button>
     <button type="button" data-tab="cup">Coppa</button>
+    <button type="button" data-tab="history">Storico</button>
+    <button type="button" data-tab="log">Registra</button>
+    <button type="button" data-tab="months">Mesi</button>
+    <button type="button" data-tab="rules">Listone</button>
     <button type="button" data-tab="admin">Admin</button>
   </nav>
 
@@ -271,6 +275,40 @@
         <div id="rankList" class="muted">In attesa dei dati...</div>
       </div>
       <div id="calendarHostRank"></div>
+    </section>
+
+    <section id="tab-cup" class="tab">
+      <div class="card">
+        <div class="cup-head">
+          <div id="cupHeroBox" class="cup-hero-box" style="display:none;">
+            <img id="cupHeroImg" class="cup-hero-img" alt="" />
+          </div>
+          <div>
+            <h2 id="cupTitle" style="margin:0;">Trofeo Coppa</h2>
+            <p id="cupSubtitle" class="muted" style="margin:4px 0 0;">
+              Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).
+              Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti.
+            </p>
+          </div>
+        </div>
+        <div class="row2" style="align-items:center;">
+          <label for="cupMonthFilter" style="margin:0;">Mese Coppa</label>
+          <select id="cupMonthFilter"></select>
+        </div>
+        <div id="cupByeBanner" class="actions-inline" style="margin-top:10px;"></div>
+        <div id="cupStandingsList" class="muted" style="margin-top:10px;">In attesa di match...</div>
+      </div>
+      <div class="card">
+        <h2>Dettaglio Giornate Coppa</h2>
+        <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab">
+      <div class="card">
+        <h2>Storico</h2>
+        <div id="historyList" class="muted">Nessuna registrazione.</div>
+      </div>
     </section>
 
     <section id="tab-log" class="tab">
@@ -364,10 +402,11 @@
       </div>
     </div>
 
-    <section id="tab-history" class="tab">
+    <section id="tab-months" class="tab">
       <div class="card">
-        <h2>Storico</h2>
-        <div id="historyList" class="muted">Nessuna registrazione.</div>
+        <h2>Risultati Mensili</h2>
+        <p class="muted">Classifica e media giornaliera raggruppate mese per mese (voci escluse dalla media non contano nel divisore).</p>
+        <div id="monthsList" class="muted">Nessun dato mensile disponibile.</div>
       </div>
     </section>
 
@@ -379,34 +418,6 @@
       <div class="card">
         <h2>Turni Base e Modificatori</h2>
         <div id="rulesMods"></div>
-      </div>
-    </section>
-
-    <section id="tab-months" class="tab">
-      <div class="card">
-        <h2>Risultati Mensili</h2>
-        <p class="muted">Classifica e media giornaliera raggruppate mese per mese (voci escluse dalla media non contano nel divisore).</p>
-        <div id="monthsList" class="muted">Nessun dato mensile disponibile.</div>
-      </div>
-    </section>
-
-    <section id="tab-cup" class="tab">
-      <div class="card">
-        <h2>Classifica Trofeo Coppa</h2>
-        <p class="muted">
-          Turni considerati: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).
-          Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti del mese.
-        </p>
-        <div class="row2" style="align-items:center;">
-          <label for="cupMonthFilter" style="margin:0;">Mese Coppa</label>
-          <select id="cupMonthFilter"></select>
-        </div>
-        <div id="cupByeBanner" class="actions-inline" style="margin-top:10px;"></div>
-        <div id="cupStandingsList" class="muted" style="margin-top:10px;">In attesa di match...</div>
-      </div>
-      <div class="card">
-        <h2>Dettaglio Giornate Coppa</h2>
-        <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
       </div>
     </section>
 
@@ -428,6 +439,31 @@
             <button id="btnPickSticker" type="button" class="secondary mini-btn">Carica / Cambia immagine</button>
             <button id="btnRemoveSticker" type="button" class="danger mini-btn">Rimuovi immagine</button>
           </div>
+        </div>
+
+        <div class="card">
+          <h2>Gestione Coppa (Solo Admin)</h2>
+          <label for="cupNameInput">Nome della Coppa</label>
+          <div class="row2" style="margin-top:0;">
+            <input id="cupNameInput" type="text" placeholder="Es. Coppa Porto" />
+            <button id="btnSaveCupName" type="button" class="secondary" style="margin:0;">Salva nome Coppa</button>
+          </div>
+
+          <label>Immagine Coppa (visibile nella scheda Coppa solo se caricata)</label>
+          <input id="cupImageFile" type="file" accept="image/*" style="display:none;" />
+          <div class="actions-inline">
+            <button id="btnPickCupImage" type="button" class="secondary mini-btn">Carica / Cambia immagine Coppa</button>
+            <button id="btnRemoveCupImage" type="button" class="danger mini-btn">Rimuovi immagine Coppa</button>
+          </div>
+
+          <label class="check" style="margin-top:12px;">
+            <input id="cupTestAllDaysCheckbox" type="checkbox" />
+            <span>Modalità test Coppa (considera tutti i giorni invece di soli lunedì e venerdì)</span>
+          </label>
+
+          <h3>Partecipanti Coppa (presi dai giocatori dell'app)</h3>
+          <p class="muted">Spunta chi partecipa alla Coppa; la rotazione del riposo segue l'ordine alfabetico.</p>
+          <div id="adminCupPlayers" style="margin-top:8px;"></div>
         </div>
 
         <div class="card">
@@ -559,7 +595,7 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
-    const CUP_PLAYERS = [
+    const FALLBACK_CUP_PLAYERS = [
       "Andrea", "Claudio", "Federico", "Giulia",
       "Ivan", "Lidia", "Massimo", "Mirko", "Roberto"
     ];
@@ -613,6 +649,10 @@
     const DEFAULT_STATE = {
       adminPin: "123456",
       headerStickerUrl: "",
+      cupName: "Trofeo Coppa",
+      cupImageUrl: "",
+      cupTestAllDays: false,
+      cupPlayerIds: [],
       baseItems: DEFAULT_BASE_ITEMS,
       bloodDonationPts: 2,
       players: [],
@@ -794,8 +834,20 @@
       return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
 
+    function getCupParticipants(players) {
+      const list = Array.isArray(players) ? players : [];
+      if (!list.length) return FALLBACK_CUP_PLAYERS;
+      const selectedIds = Array.isArray(state.cupPlayerIds) ? state.cupPlayerIds : [];
+      const active = selectedIds.length
+        ? list.filter(p => selectedIds.includes(p.id))
+        : list;
+      const names = active.map(p => String(p.name || "").trim()).filter(Boolean);
+      return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b, "it"));
+    }
+
     function isCupDay(dayKey) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return false;
+      if (state.cupTestAllDays) return true;
       const [y, m, d] = dayKey.split("-").map(Number);
       const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
       return dow === 1 || dow === 5; // Lunedì (1) e Venerdì (5)
@@ -810,15 +862,16 @@
       return Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
     }
 
-    function getCupByePlayer(dayKey) {
+    function getCupByePlayer(dayKey, roster) {
+      if (!roster.length) return "-";
       const weekIdx = getIsoWeekIndex(dayKey);
-      return CUP_PLAYERS[(weekIdx - 1) % CUP_PLAYERS.length];
+      return roster[(weekIdx - 1) % roster.length];
     }
 
-    function resolveCupPlayerName(logItem, players) {
+    function resolveCupPlayerName(logItem, players, roster) {
       const byId = players.find(p => p.id === logItem.playerId)?.name;
       const raw = String(byId || logItem.playerName || "").trim();
-      return CUP_PLAYERS.find(p => p.toLowerCase() === raw.toLowerCase()) || null;
+      return roster.find(p => p.toLowerCase() === raw.toLowerCase()) || null;
     }
 
     function populateCupMonthFilter(logs) {
@@ -851,6 +904,24 @@
       const bannerEl = el("cupByeBanner");
       if (!standingsEl || !matchesEl) return;
 
+      const cupName = String(state.cupName || "Trofeo Coppa").trim() || "Trofeo Coppa";
+      el("cupTitle").textContent = cupName;
+
+      if (state.cupImageUrl) {
+        el("cupHeroImg").src = state.cupImageUrl;
+        el("cupHeroBox").style.display = "block";
+      } else {
+        el("cupHeroImg").removeAttribute("src");
+        el("cupHeroBox").style.display = "none";
+      }
+
+      const dayRuleText = state.cupTestAllDays
+        ? "Modalità test attiva: tutti i giorni."
+        : "Turni: lunedì e venerdì (tramite data turno, anche se inseriti in ritardo).";
+      el("cupSubtitle").textContent = `${dayRuleText} Punteggi invertiti (* -1). Criterio: vittorie scontri diretti; parità: somma punti invertiti.`;
+
+      const roster = getCupParticipants(players);
+
       populateCupMonthFilter(logs);
       const selectedMonth = el("cupMonthFilter").value || "ALL";
 
@@ -859,7 +930,7 @@
         const dk = extractDayKey(l);
         if (!isCupDay(dk)) return false;
         if (selectedMonth !== "ALL" && dk.slice(0, 7) !== selectedMonth) return false;
-        return Boolean(resolveCupPlayerName(l, players));
+        return Boolean(resolveCupPlayerName(l, players, roster));
       });
 
       const daysMap = new Map();
@@ -869,17 +940,17 @@
         daysMap.get(dk).push(l);
       });
 
-      const stats = new Map(CUP_PLAYERS.map(p => [p, { wins: 0, points: 0, matches: 0 }]));
+      const stats = new Map(roster.map(p => [p, { wins: 0, points: 0, matches: 0 }]));
       const sortedDays = Array.from(daysMap.keys()).sort();
       const summaries = [];
 
       sortedDays.forEach(dayKey => {
-        const byePlayer = getCupByePlayer(dayKey);
-        const activePlayers = CUP_PLAYERS.filter(p => p !== byePlayer);
+        const byePlayer = getCupByePlayer(dayKey, roster);
+        const activePlayers = roster.filter(p => p !== byePlayer);
         const dayScores = new Map();
 
         daysMap.get(dayKey).forEach(l => {
-          const name = resolveCupPlayerName(l, players);
+          const name = resolveCupPlayerName(l, players, roster);
           if (!name || !activePlayers.includes(name)) return;
           const inv = Number(l.points || 0) * -1;
           dayScores.set(name, (dayScores.get(name) || 0) + inv);
@@ -914,8 +985,8 @@
       if (bannerEl) {
         const lastDay = sortedDays[sortedDays.length - 1];
         bannerEl.innerHTML = lastDay
-          ? `<span class="muted">Ultima giornata (${lastDay}):</span><span class="pill">Riposo: ${getCupByePlayer(lastDay)}</span>`
-          : `<span class="muted">Rotazione settimanale: ${CUP_PLAYERS.join(" · ")}</span>`;
+          ? `<span class="muted">Ultima giornata (${lastDay}):</span><span class="pill">Riposo: ${getCupByePlayer(lastDay, roster)}</span>`
+          : `<span class="muted">Rotazione settimanale: ${roster.join(" · ")}</span>`;
       }
 
       const ranking = Array.from(stats.entries()).sort((a, b) => {
@@ -925,7 +996,7 @@
       });
 
       standingsEl.innerHTML = !cupLogs.length
-        ? `<div class="muted">Nessun turno di lunedì o venerdì registrato per il filtro selezionato.</div>`
+        ? `<div class="muted">Nessun turno valido registrato per il filtro selezionato.</div>`
         : ranking.map(([name, s], idx) => {
             const pObj = players.find(p => p.name.toLowerCase() === name.toLowerCase());
             const avatar = pObj?.avatarUrl ? `<img src="${pObj.avatarUrl}" alt="" />` : name.slice(0, 2).toUpperCase();
@@ -1396,6 +1467,11 @@
         el("headerStickerBox").classList.remove("show");
       }
 
+      if (document.activeElement !== el("cupNameInput")) {
+        el("cupNameInput").value = state.cupName || "Trofeo Coppa";
+      }
+      el("cupTestAllDaysCheckbox").checked = Boolean(state.cupTestAllDays);
+
       el("authInfo").textContent = currentUser ? `Connesso come ${currentUser.displayName || currentUser.email}` : "Non hai ancora effettuato l'accesso con Google.";
       el("btnGoogleLogin").style.display = currentUser ? "none" : "inline-block";
       el("btnGoogleLogout").style.display = currentUser ? "inline-block" : "none";
@@ -1408,6 +1484,28 @@
       const tasks = getTasks();
       const globalMods = getGlobalModifiers();
       const myPlayer = getMyPlayer();
+
+      const selectedCupIds = Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length
+        ? new Set(state.cupPlayerIds)
+        : new Set(players.map(p => p.id));
+
+      el("adminCupPlayers").innerHTML = players.length
+        ? players.map(p => `
+            <label class="check" style="margin-bottom:6px;">
+              <input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} />
+              <span>${p.name}</span>
+            </label>
+          `).join("")
+        : `<div class="muted">Nessun giocatore nell'app: la Coppa userà l'elenco predefinito di 9 nomi.</div>`;
+
+      el("adminCupPlayers").querySelectorAll("[data-cup-player]").forEach(chk => {
+        chk.onchange = async () => {
+          const next = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked"))
+            .map(i => i.dataset.cupPlayer);
+          state.cupPlayerIds = next;
+          await saveState();
+        };
+      });
 
       el("myPlayerBox").innerHTML = !currentUser
         ? "Accedi con Google qui sopra per creare o collegare il tuo giocatore."
@@ -1540,6 +1638,7 @@
       });
       document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => {
         state.players = players.filter(x => x.id !== btn.dataset.delPlayer);
+        state.cupPlayerIds = (state.cupPlayerIds || []).filter(id => id !== btn.dataset.delPlayer);
         await saveState();
       });
     }
@@ -1578,6 +1677,27 @@
     };
     el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
 
+    // Coppa Admin
+    el("btnSaveCupName").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const name = el("cupNameInput").value.trim() || "Trofeo Coppa";
+      state.cupName = name;
+      await saveState();
+      alert("Nome Coppa aggiornato.");
+    };
+    el("btnPickCupImage").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("cupImageFile").click(); };
+    el("cupImageFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f || !isAdmin) return;
+      state.cupImageUrl = await fileToCompressedDataUrl(f, 240, 0.82);
+      await saveState(); e.target.value = "";
+    };
+    el("btnRemoveCupImage").onclick = async () => { if (!isAdmin) return; state.cupImageUrl = ""; await saveState(); };
+    el("cupTestAllDaysCheckbox").onchange = async (e) => {
+      if (!isAdmin) return alert("Solo Admin.");
+      state.cupTestAllDays = Boolean(e.target.checked);
+      await saveState();
+    };
+
     // Auth Google
     el("btnGoogleLogin").onclick = async () => {
       try { await signInWithPopup(auth, provider); }
@@ -1592,7 +1712,9 @@
       if (!currentUser) return alert("Accedi prima con Google.");
       if (getMyPlayer()) return alert("Hai già un giocatore collegato.");
       const name = el("selfPlayerName").value.trim(); if (!name) return alert("Inserisci il nome del tuo giocatore.");
-      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: currentUser.uid, ownerEmail: (currentUser.email || "").toLowerCase() });
+      const newId = "p_" + Date.now();
+      state.players.push({ id: newId, name, avatarUrl: "", ownerUid: currentUser.uid, ownerEmail: (currentUser.email || "").toLowerCase() });
+      if (Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length) state.cupPlayerIds.push(newId);
       el("selfPlayerName").value = ""; await saveState();
     };
 
@@ -1751,7 +1873,9 @@
 
     el("btnAddPlayer").onclick = async () => {
       const name = el("newPlayerName").value.trim(); if (!name) return;
-      state.players.push({ id: "p_" + Date.now(), name, avatarUrl: "", ownerUid: "", ownerEmail: "" });
+      const newId = "p_" + Date.now();
+      state.players.push({ id: newId, name, avatarUrl: "", ownerUid: "", ownerEmail: "" });
+      if (Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length) state.cupPlayerIds.push(newId);
       el("newPlayerName").value = ""; await saveState();
     };
 
