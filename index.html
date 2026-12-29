@@ -96,6 +96,10 @@
       border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: none; font-size: 14px;
     }
     .banner.show { display: block; }
+    .warn-box {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 13px;
+    }
     .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
     .stat {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
@@ -315,7 +319,7 @@
           <div>
             <h2 id="cupTitle" style="margin:0;">Trofeo Coppa</h2>
             <p id="cupSubtitle" class="muted" style="margin:4px 0 0;">
-              2 giorni casuali a settimana (anche consecutivi) con turno o feria di entrambi.
+              Max 2 scontri/settimana (1 a riposo) su giorni comuni (anche consecutivi).
               3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.
             </p>
           </div>
@@ -325,6 +329,7 @@
           <select id="cupMonthFilter"></select>
         </div>
         <div id="cupByeBanner" class="actions-inline" style="margin-top:10px;"></div>
+        <div id="cupAlertsBox"></div>
         <div id="cupStandingsList" class="muted" style="margin-top:10px;">In attesa di match...</div>
       </div>
 
@@ -501,10 +506,23 @@
 
           <label class="check" style="margin-top:12px;">
             <input id="cupTestAllDaysCheckbox" type="checkbox" />
-            <span>Modalità test Coppa (ignora il filtro giorni di sfida)</span>
+            <span>Modalità test Coppa (ignora il tetto settimanale di 2 scontri)</span>
           </label>
 
-          <h3>Catalogo Premi Modificabile</h3>
+          <h3>Aggiungi Nuovo Premio al Catalogo</h3>
+          <div class="row2">
+            <input id="newPrizeLabel" type="text" placeholder="Nome (es. +3 pt / Jolly)" />
+            <select id="newPrizeType">
+              <option value="plus5">Bonus punti fisso</option>
+              <option value="x2">Moltiplicatore x2</option>
+              <option value="star">Aggancio / Scudo (🌟)</option>
+            </select>
+          </div>
+          <div class="manual-row" style="margin-top:8px;">
+            <input id="newPrizeDesc" type="text" placeholder="Descrizione del premio" />
+            <input id="newPrizePts" type="number" placeholder="Pt (se fisso)" value="5" />
+            <button id="btnAddPrizeCatalog" type="button" class="mini-btn">+ Premio</button>
+          </div>
           <div id="adminPrizeCatalog"></div>
 
           <h3>Assegnazione Vincitore Mensile Coppa (+7 gg)</h3>
@@ -518,6 +536,9 @@
           </div>
           <button id="btnAdminAutoAwardPrevMonth" type="button" class="secondary">Assegna Automatico Mese Precedente</button>
           <div id="adminCupAwardsList" style="margin-top:10px;"></div>
+
+          <h3>Segnalazioni Bilanciamento Coppa (Intervento Admin)</h3>
+          <div id="adminCupAlerts" class="muted">Nessuna segnalazione.</div>
 
           <h3>Partecipanti Coppa (presi dai giocatori dell'app)</h3>
           <div id="adminCupPlayers" style="margin-top:8px;"></div>
@@ -661,6 +682,7 @@
       {
         id: "p_x2",
         type: "x2",
+        pts: 0,
         label: "bonus x2",
         enabled: true,
         description: "Moltiplica x2 i punti di un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio."
@@ -668,6 +690,7 @@
       {
         id: "p_5pt",
         type: "plus5",
+        pts: 5,
         label: "5pt.",
         enabled: true,
         description: "Aggiunge +5 punti su un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio."
@@ -675,6 +698,7 @@
       {
         id: "p_star",
         type: "star",
+        pts: 0,
         label: "🌟",
         enabled: true,
         description: "Aggancia chi ti precede in classifica senza sorpassarlo (valido 7 giorni). Se sei 1° solo diventa scudo; se sei pari al 1° crea scudo per entrambi."
@@ -878,6 +902,7 @@
       return cat.map(p => ({
         id: p.id,
         type: p.type || "plus5",
+        pts: Number(p.pts ?? (p.type === "plus5" ? 5 : 0)),
         label: String(p.label || "").trim() || "Premio",
         enabled: p.enabled !== false,
         description: String(p.description || "").trim()
@@ -990,18 +1015,6 @@
       return `${dt.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
     }
 
-    function seededPickTwo(days, seedStr) {
-      if (days.length <= 2) return [...days];
-      let h = 2166136261;
-      for (let i = 0; i < seedStr.length; i++) {
-        h ^= seedStr.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      const idx1 = Math.abs(h) % days.length;
-      let idx2 = (idx1 + 1 + (Math.abs(h >>> 8) % (days.length - 1))) % days.length;
-      return [days[idx1], days[idx2]].sort();
-    }
-
     function computeCupModel(players, logs, monthFilter = "ALL") {
       const roster = getCupParticipants(players);
       const validLogs = logs.filter(l => {
@@ -1022,70 +1035,105 @@
       const stats = new Map(roster.map(p => [p, { tablePts: 0, wins: 0, draws: 0, losses: 0, invPts: 0, matches: 0, form: [] }]));
       const h2hWins = new Map();
       const summaries = [];
+      const alerts = [];
 
       const weeks = Array.from(byWeek.keys()).sort();
       weeks.forEach(wk => {
         const wLogs = byWeek.get(wk);
-        const dayScores = new Map(); // dayKey -> Map(name -> invPts)
+        const playerDays = new Map(); // name -> Map(dayKey -> invPts)
         wLogs.forEach(l => {
           const dk = extractDayKey(l);
           const name = resolveCupPlayerName(l, players, roster);
           if (!name) return;
-          if (!dayScores.has(dk)) dayScores.set(dk, new Map());
-          const dm = dayScores.get(dk);
-          dm.set(name, (dm.get(name) || 0) + Number(l.points || 0) * -1);
+          if (!playerDays.has(name)) playerDays.set(name, new Map());
+          const dm = playerDays.get(name);
+          dm.set(dk, (dm.get(dk) || 0) + Number(l.points || 0) * -1);
         });
 
         const weekIndex = Number(wk.split("-W")[1] || 1);
         const byePlayer = roster[(weekIndex - 1) % roster.length];
         const activePlayers = roster.filter(p => p !== byePlayer);
+        const capByPlayer = new Map(roster.map(p => [p, p === byePlayer ? 1 : 2]));
+        const usedCount = new Map(roster.map(p => [p, 0]));
+        const usedPairs = new Set();
 
-        const eligibleDays = Array.from(dayScores.keys()).sort().filter(dk => {
-          const dm = dayScores.get(dk);
-          const present = activePlayers.filter(p => dm.has(p));
-          return present.length >= 2;
+        const candidates = [];
+        for (let i = 0; i < activePlayers.length; i++) {
+          for (let j = i + 1; j < activePlayers.length; j++) {
+            const a = activePlayers[i];
+            const b = activePlayers[j];
+            const daysA = playerDays.get(a);
+            const daysB = playerDays.get(b);
+            if (!daysA || !daysB) continue;
+            const commonDays = [...daysA.keys()].filter(dk => daysB.has(dk)).sort();
+            if (commonDays.length) {
+              candidates.push({ a, b, commonDays });
+            }
+          }
+        }
+
+        // Ordine deterministico per settimana
+        candidates.sort((x, y) => {
+          const seedX = `${wk}|${x.a}|${x.b}`;
+          const seedY = `${wk}|${y.a}|${y.b}`;
+          return seedX.localeCompare(seedY);
         });
 
-        const chosenDays = state.cupTestAllDays
-          ? eligibleDays
-          : seededPickTwo(eligibleDays, `${wk}|${byePlayer}`);
+        const weekMatches = [];
+        candidates.forEach(({ a, b, commonDays }) => {
+          if (usedCount.get(a) >= capByPlayer.get(a) || usedCount.get(b) >= capByPlayer.get(b)) return;
+          const pairKey = `${a}__${b}`;
+          if (usedPairs.has(pairKey)) return;
 
-        chosenDays.forEach(dk => {
-          if (monthFilter !== "ALL" && dk.slice(0, 7) !== monthFilter) return;
-          const dm = dayScores.get(dk);
-          const present = activePlayers.filter(p => dm.has(p)).sort((a, b) => a.localeCompare(b, "it"));
-          const pairings = [];
+          const dayIdx = (weekIndex + a.charCodeAt(0) + b.charCodeAt(0)) % commonDays.length;
+          const dk = commonDays[dayIdx];
+          const sA = playerDays.get(a).get(dk);
+          const sB = playerDays.get(b).get(dk);
 
-          for (let i = 0; i < present.length - 1; i += 2) {
-            const pA = present[i];
-            const pB = present[i + 1];
-            const sA = dm.get(pA);
-            const sB = dm.get(pB);
+          usedCount.set(a, usedCount.get(a) + 1);
+          usedCount.set(b, usedCount.get(b) + 1);
+          usedPairs.add(pairKey);
 
-            const stA = stats.get(pA);
-            const stB = stats.get(pB);
-            stA.invPts += sA; stB.invPts += sB;
-            stA.matches += 1; stB.matches += 1;
+          const stA = stats.get(a);
+          const stB = stats.get(b);
+          stA.invPts += sA; stB.invPts += sB;
+          stA.matches += 1; stB.matches += 1;
 
-            let winner = "Pareggio";
-            if (sA > sB) {
-              stA.wins += 1; stA.tablePts += 3; stA.form.push("V");
-              stB.losses += 1; stB.form.push("L");
-              winner = pA;
-              const hk = `${pA}__${pB}`;
-              h2hWins.set(hk, (h2hWins.get(hk) || 0) + 1);
-            } else if (sB > sA) {
-              stB.wins += 1; stB.tablePts += 3; stB.form.push("V");
-              stA.losses += 1; stA.form.push("L");
-              winner = pB;
-              const hk = `${pB}__${pA}`;
-              h2hWins.set(hk, (h2hWins.get(hk) || 0) + 1);
-            } else {
-              stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
-              stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
-            }
-            pairings.push(`${pA} vs ${pB} → <strong>${winner}</strong>`);
+          let winner = "Pareggio";
+          if (sA > sB) {
+            stA.wins += 1; stA.tablePts += 3; stA.form.push("V");
+            stB.losses += 1; stB.form.push("L");
+            winner = a;
+            h2hWins.set(pairKey, (h2hWins.get(pairKey) || 0) + 1);
+          } else if (sB > sA) {
+            stB.wins += 1; stB.tablePts += 3; stB.form.push("V");
+            stA.losses += 1; stA.form.push("L");
+            winner = b;
+            const revKey = `${b}__${a}`;
+            h2hWins.set(revKey, (h2hWins.get(revKey) || 0) + 1);
+          } else {
+            stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
+            stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
           }
+          weekMatches.push({ dayKey: dk, text: `${a} vs ${b} → <strong>${winner}</strong>` });
+        });
+
+        // Controllo disparità settimanale (richiede intervento Admin)
+        const countsActive = activePlayers.map(p => usedCount.get(p) || 0);
+        const minC = countsActive.length ? Math.min(...countsActive) : 0;
+        const maxC = countsActive.length ? Math.max(...countsActive) : 0;
+        if (!state.cupTestAllDays && activePlayers.length >= 2 && (maxC - minC > 0 || maxC < 2)) {
+          const lowPlayers = activePlayers.filter(p => (usedCount.get(p) || 0) < 2);
+          alerts.push(`${wk}: disparità scontri (riposo ${byePlayer}; sotto 2 scontri: ${lowPlayers.join(", ") || "—"}).`);
+        }
+
+        const byDay = new Map();
+        weekMatches.forEach(m => {
+          if (monthFilter !== "ALL" && m.dayKey.slice(0, 7) !== monthFilter) return;
+          if (!byDay.has(m.dayKey)) byDay.set(m.dayKey, []);
+          byDay.get(m.dayKey).push(m.text);
+        });
+        byDay.forEach((pairings, dk) => {
           summaries.push({ dayKey: dk, week: wk, byePlayer, pairings });
         });
       });
@@ -1099,7 +1147,12 @@
         return a[0].localeCompare(b[0], "it");
       });
 
-      return { roster, ranking, summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)) };
+      const matchCounts = ranking.map(([, s]) => s.matches);
+      if (matchCounts.length && Math.max(...matchCounts) - Math.min(...matchCounts) > 1) {
+        alerts.push(`Differenza totale scontri nel periodo: min ${Math.min(...matchCounts)}, max ${Math.max(...matchCounts)}.`);
+      }
+
+      return { roster, ranking, summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)), alerts };
     }
 
     function populateCupMonthFilter(logs) {
@@ -1117,20 +1170,14 @@
     function getActiveAwardsForPlayer(playerId, dayKey = todayKey()) {
       const awards = Array.isArray(state.cupAwards) ? state.cupAwards : [];
       return awards.filter(a =>
-        a &&
-        !a.revoked &&
-        !a.consumed &&
-        a.playerId === playerId &&
-        (!a.expiresAtDayKey || dayKey <= a.expiresAtDayKey)
+        a && !a.revoked && !a.consumed && a.playerId === playerId && (!a.expiresAtDayKey || dayKey <= a.expiresAtDayKey)
       );
     }
 
     function getActiveShieldPlayerIds(dayKey = todayKey()) {
       const shields = Array.isArray(state.starShields) ? state.starShields : [];
       return new Set(
-        shields
-          .filter(s => s && !s.consumed && (!s.expiresAtDayKey || dayKey <= s.expiresAtDayKey))
-          .map(s => s.playerId)
+        shields.filter(s => s && !s.consumed && (!s.expiresAtDayKey || dayKey <= s.expiresAtDayKey)).map(s => s.playerId)
       );
     }
 
@@ -1142,27 +1189,23 @@
       const starAdjs = Array.isArray(state.starAdjustments) ? state.starAdjustments : [];
       const totals = { ...baseScores };
       starAdjs.forEach(adj => {
-        if (adj && !adj.revoked && totals[adj.playerId] !== undefined) {
-          totals[adj.playerId] += Number(adj.delta || 0);
-        }
+        if (adj && !adj.revoked && totals[adj.playerId] !== undefined) totals[adj.playerId] += Number(adj.delta || 0);
       });
       return { baseScores, totals };
     }
 
     async function maybeAutoAwardPreviousMonth() {
-      if (autoAwardRunning || !currentUser && !isAdmin) return;
+      if (autoAwardRunning || (!currentUser && !isAdmin)) return;
       const now = new Date();
-      if (now.getDate() > 7) return; // solo nei primi giorni del mese nuovo
+      if (now.getDate() > 7) return;
       const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const prevMonthKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
-      const existing = (state.cupAwards || []).find(a => a.monthKey === prevMonthKey);
-      if (existing) return;
+      if ((state.cupAwards || []).some(a => a.monthKey === prevMonthKey)) return;
 
       const model = computeCupModel(state.players || [], state.logs || [], prevMonthKey);
       if (!model.ranking.length || model.ranking[0][1].matches === 0) return;
 
-      const winnerName = model.ranking[0][0];
-      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === winnerName.toLowerCase());
+      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === model.ranking[0][0].toLowerCase());
       if (!winnerObj) return;
 
       const enabledPrizes = getPrizeCatalog().filter(p => p.enabled);
@@ -1181,6 +1224,7 @@
             playerName: winnerObj.name,
             prizeId: picked.id,
             prizeType: picked.type,
+            prizePts: Number(picked.pts || 0),
             prizeLabel: picked.label,
             assignedDayKey: assignedDay,
             expiresAtDayKey: addDaysKey(assignedDay, 7),
@@ -1213,13 +1257,20 @@
       }
 
       const dayRuleText = state.cupTestAllDays
-        ? "Modalità test attiva: tutti i giorni con almeno 2 giocatori."
-        : "2 giorni casuali a settimana (anche consecutivi) con turno o feria di entrambi.";
+        ? "Modalità test attiva: tetto settimanale disattivato."
+        : "Max 2 scontri/settimana (1 a riposo) su giorni comuni (anche consecutivi).";
       el("cupSubtitle").textContent = `${dayRuleText} 3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.`;
 
       populateCupMonthFilter(logs);
       const selectedMonth = el("cupMonthFilter").value || "ALL";
       const model = computeCupModel(players, logs, selectedMonth);
+
+      el("cupAlertsBox").innerHTML = model.alerts.length
+        ? `<div class="warn-box"><strong>Segnalazione Admin:</strong> ${model.alerts.join(" · ")}</div>`
+        : "";
+      el("adminCupAlerts").innerHTML = model.alerts.length
+        ? model.alerts.map(a => `<div class="warn-box">${a}</div>`).join("")
+        : `<div class="muted">Nessuna segnalazione di disparità.</div>`;
 
       if (bannerEl) {
         const last = model.summaries[0];
@@ -1246,7 +1297,7 @@
                 </div>
                 <div class="rank-meta">
                   <div class="pts">${s.tablePts} pt</div>
-                  <div class="muted">${s.wins}V · ${s.draws}N · ${s.losses}L</div>
+                  <div class="muted">${s.wins}V · ${s.draws}N · ${s.losses}L · ${s.matches} match</div>
                 </div>
               </div>
             `;
@@ -1324,12 +1375,8 @@
     el("btnAddManualRow").onclick = () => { manualRows.push({ label: "", pts: 0 }); renderManualRows(); };
 
     function resetStepFlow() {
-      selectedBaseId = null;
-      selectedTaskId = null;
-      selectedJobId = null;
-      selectedComboModIds.clear();
-      selectedGlobalModIds.clear();
-      selectedAwardId = null;
+      selectedBaseId = null; selectedTaskId = null; selectedJobId = null;
+      selectedComboModIds.clear(); selectedGlobalModIds.clear(); selectedAwardId = null;
       el("logBloodDonation").checked = false;
       manualRows = [{ label: "", pts: 0 }];
       renderManualRows();
@@ -1344,9 +1391,7 @@
     function computeFlow() {
       const baseItems = getBaseItems();
       const baseItem = baseItems.find(b => b.id === selectedBaseId) || null;
-      if (!baseItem) {
-        return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
-      }
+      if (!baseItem) return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
 
       const targetPlayer = getActiveTargetPlayerForLog();
       const dayKey = el("logDayKey").value || todayKey();
@@ -1359,7 +1404,7 @@
         const raw = baseSum + addSum;
         if (!chosenAward) return raw;
         if (chosenAward.prizeType === "x2") return raw * 2;
-        if (chosenAward.prizeType === "plus5") return raw + 5;
+        if (chosenAward.prizeType === "plus5") return raw + Number(chosenAward.prizePts ?? 5);
         return raw;
       };
 
@@ -1371,32 +1416,25 @@
         const globalList = getGlobalModifiers();
         const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
         const manualList = getManualModsList();
-
         const baseSum = Number(baseItem.pts || 0) + (bloodActive ? bloodPts : 0);
-        const addSum =
-          chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
-          chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
-          manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+        const addSum = chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0)
+          + chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0)
+          + manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
 
         return {
           ready: true, showStep2: false, showStep3: false, showStep4: true,
           baseItem, task: null, job: null, comboList, chosenCombo, chosenGlobal, manualList,
-          availableAwards, chosenAward,
-          bloodActive, bloodPts, total: calcWithAward(baseSum, addSum), comboLabel: baseItem.label
+          availableAwards, chosenAward, bloodActive, bloodPts, total: calcWithAward(baseSum, addSum), comboLabel: baseItem.label
         };
       }
 
       const tasks = getTasks();
       const task = tasks.find(t => t.id === selectedTaskId) || null;
-      if (!task) {
-        return { ready: false, showStep2: true, showStep3: false, showStep4: false, baseItem, total: 0 };
-      }
+      if (!task) return { ready: false, showStep2: true, showStep3: false, showStep4: false, baseItem, total: 0 };
 
       const jobs = task.jobs || [];
       const skipJobs = task.skipJobs || jobs.length === 0;
-      if (!skipJobs && !selectedJobId) {
-        return { ready: false, showStep2: true, showStep3: true, showStep4: false, baseItem, task, jobs, total: 0 };
-      }
+      if (!skipJobs && !selectedJobId) return { ready: false, showStep2: true, showStep3: true, showStep4: false, baseItem, task, jobs, total: 0 };
 
       const job = skipJobs ? null : (jobs.find(j => j.id === selectedJobId) || null);
       const jobId = job ? job.id : "";
@@ -1405,18 +1443,15 @@
       const globalList = getGlobalModifiers();
       const chosenGlobal = globalList.filter(m => selectedGlobalModIds.has(m.id));
       const manualList = getManualModsList();
-
       const baseSum = Number(baseItem.pts || 0) + Number(task.pts || 0) + Number(job?.pts || 0);
-      const addSum =
-        chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0) +
-        chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0) +
-        manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
+      const addSum = chosenCombo.reduce((s, m) => s + Number(m.pts || 0), 0)
+        + chosenGlobal.reduce((s, m) => s + Number(m.pts || 0), 0)
+        + manualList.reduce((s, m) => s + Number(m.pts || 0), 0);
 
       return {
         ready: true, showStep2: true, showStep3: !skipJobs, showStep4: true,
         baseItem, task, job, jobs, comboList, chosenCombo, chosenGlobal, manualList,
-        availableAwards, chosenAward,
-        bloodActive: false, bloodPts: 0, total: calcWithAward(baseSum, addSum),
+        availableAwards, chosenAward, bloodActive: false, bloodPts: 0, total: calcWithAward(baseSum, addSum),
         comboLabel: `${baseItem.label} · ${task.name}${job ? ` · ${job.name}` : ""}`
       };
     }
@@ -1447,10 +1482,7 @@
           return `<button type="button" class="fixed-opt-btn ${active ? "active" : ""}" data-award-id="${a.id}">${a.prizeLabel} (scade ${a.expiresAtDayKey})</button>`;
         }).join("");
         prizeBox.querySelectorAll("[data-award-id]").forEach(btn => {
-          btn.onclick = () => {
-            selectedAwardId = selectedAwardId === btn.dataset.awardId ? null : btn.dataset.awardId;
-            calcPreview();
-          };
+          btn.onclick = () => { selectedAwardId = selectedAwardId === btn.dataset.awardId ? null : btn.dataset.awardId; calcPreview(); };
         });
       } else {
         prizeWrap.style.display = "none";
@@ -1466,11 +1498,7 @@
           return `<button type="button" class="fixed-opt-btn ${Number(m.pts) < 0 ? "neg" : ""} ${active ? "active" : ""}" data-cmod-id="${m.id}">${m.label} (${Number(m.pts) >= 0 ? "+" : ""}${Number(m.pts)})</button>`;
         }).join("");
         comboBox.querySelectorAll("[data-cmod-id]").forEach(btn => {
-          btn.onclick = () => {
-            const id = btn.dataset.cmodId;
-            if (selectedComboModIds.has(id)) selectedComboModIds.delete(id); else selectedComboModIds.add(id);
-            calcPreview();
-          };
+          btn.onclick = () => { const id = btn.dataset.cmodId; if (selectedComboModIds.has(id)) selectedComboModIds.delete(id); else selectedComboModIds.add(id); calcPreview(); };
         });
       } else {
         comboWrap.style.display = "none";
@@ -1487,11 +1515,7 @@
           return `<button type="button" class="fixed-opt-btn ${m.pts < 0 ? "neg" : ""} ${active ? "active" : ""}" data-gmod-id="${m.id}">${m.label} (${m.pts >= 0 ? "+" : ""}${m.pts})</button>`;
         }).join("");
         globalBox.querySelectorAll("[data-gmod-id]").forEach(btn => {
-          btn.onclick = () => {
-            const id = btn.dataset.gmodId;
-            if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id);
-            calcPreview();
-          };
+          btn.onclick = () => { const id = btn.dataset.gmodId; if (selectedGlobalModIds.has(id)) selectedGlobalModIds.delete(id); else selectedGlobalModIds.add(id); calcPreview(); };
         });
       } else {
         globalWrap.style.display = "none";
@@ -1523,12 +1547,7 @@
         </button>
       `).join("");
       el("modeGrid").querySelectorAll("[data-base-id]").forEach(btn => {
-        btn.onclick = () => {
-          selectedBaseId = btn.dataset.baseId;
-          selectedTaskId = null; selectedJobId = null; selectedComboModIds.clear();
-          el("logBloodDonation").checked = false;
-          renderLogWizard();
-        };
+        btn.onclick = () => { selectedBaseId = btn.dataset.baseId; selectedTaskId = null; selectedJobId = null; selectedComboModIds.clear(); el("logBloodDonation").checked = false; renderLogWizard(); };
       });
 
       const tasks = getTasks();
@@ -1536,11 +1555,7 @@
         ? tasks.map(t => `<button type="button" class="choice-btn ${t.id === selectedTaskId ? "active" : ""}" data-task-id="${t.id}">${t.name}</button>`).join("")
         : `<div class="muted">Nessuna mansione configurata dall'Admin.</div>`;
       el("taskGrid").querySelectorAll("[data-task-id]").forEach(btn => {
-        btn.onclick = () => {
-          selectedTaskId = btn.dataset.taskId;
-          selectedJobId = null; selectedComboModIds.clear();
-          renderLogWizard();
-        };
+        btn.onclick = () => { selectedTaskId = btn.dataset.taskId; selectedJobId = null; selectedComboModIds.clear(); renderLogWizard(); };
       });
 
       const activeTask = tasks.find(t => t.id === selectedTaskId) || null;
@@ -1550,11 +1565,7 @@
         <button type="button" class="choice-btn ${j.id === selectedJobId ? "active" : ""}" data-job-id="${j.id}">${j.name}</button>
       `).join("");
       el("jobGrid").querySelectorAll("[data-job-id]").forEach(btn => {
-        btn.onclick = () => {
-          selectedJobId = btn.dataset.jobId;
-          selectedComboModIds.clear();
-          renderLogWizard();
-        };
+        btn.onclick = () => { selectedJobId = btn.dataset.jobId; selectedComboModIds.clear(); renderLogWizard(); };
       });
 
       calcPreview();
@@ -1727,15 +1738,24 @@
       el("adminPrizeCatalog").innerHTML = catalog.map(p => `
         <div class="list-item">
           <div>
-            <strong>${p.label}</strong> <span class="muted">(${p.type})</span>
+            <strong>${p.label}</strong> <span class="muted">(${p.type}${p.type === "plus5" ? ` ${p.pts >= 0 ? "+" : ""}${p.pts}pt` : ""})</span>
             <div class="muted">${p.description}</div>
           </div>
-          <button type="button" class="secondary mini-btn" data-toggle-prize="${p.id}">${p.enabled ? "Disattiva" : "Attiva"}</button>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-toggle-prize="${p.id}">${p.enabled ? "Disattiva" : "Attiva"}</button>
+            ${!["p_x2", "p_5pt", "p_star"].includes(p.id) ? `<button type="button" class="danger mini-btn" data-del-prize="${p.id}">✕</button>` : ""}
+          </div>
         </div>
       `).join("");
       el("adminPrizeCatalog").querySelectorAll("[data-toggle-prize]").forEach(btn => {
         btn.onclick = async () => {
           state.prizeCatalog = getPrizeCatalog().map(p => p.id === btn.dataset.togglePrize ? { ...p, enabled: !p.enabled } : p);
+          await saveState();
+        };
+      });
+      el("adminPrizeCatalog").querySelectorAll("[data-del-prize]").forEach(btn => {
+        btn.onclick = async () => {
+          state.prizeCatalog = getPrizeCatalog().filter(p => p.id !== btn.dataset.delPrize);
           await saveState();
         };
       });
@@ -1767,16 +1787,10 @@
       `).join("") : `<div class="muted">Nessun premio assegnato.</div>`;
 
       el("adminCupAwardsList").querySelectorAll("[data-revoke-award]").forEach(btn => {
-        btn.onclick = async () => {
-          state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.revokeAward ? { ...a, revoked: true } : a);
-          await saveState();
-        };
+        btn.onclick = async () => { state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.revokeAward ? { ...a, revoked: true } : a); await saveState(); };
       });
       el("adminCupAwardsList").querySelectorAll("[data-restore-award]").forEach(btn => {
-        btn.onclick = async () => {
-          state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.restoreAward ? { ...a, revoked: false } : a);
-          await saveState();
-        };
+        btn.onclick = async () => { state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.restoreAward ? { ...a, revoked: false } : a); await saveState(); };
       });
     }
 
@@ -1809,10 +1823,7 @@
         ? players.map(p => `<label class="check" style="margin-bottom:6px;"><input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} /><span>${p.name}</span></label>`).join("")
         : `<div class="muted">Nessun giocatore nell'app: la Coppa userà l'elenco predefinito di 9 nomi.</div>`;
       el("adminCupPlayers").querySelectorAll("[data-cup-player]").forEach(chk => {
-        chk.onchange = async () => {
-          state.cupPlayerIds = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked")).map(i => i.dataset.cupPlayer);
-          await saveState();
-        };
+        chk.onchange = async () => { state.cupPlayerIds = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked")).map(i => i.dataset.cupPlayer); await saveState(); };
       });
 
       el("myPlayerBox").innerHTML = !currentUser
@@ -1824,7 +1835,6 @@
       el("myProfileEditBox").style.display = (currentUser && myPlayer) ? "block" : "none";
       if (myPlayer && document.activeElement !== el("myRenameInput")) el("myRenameInput").value = myPlayer.name;
 
-      // Premio 🌟 attivo per il giocatore
       const today = todayKey();
       const myStarAwards = myPlayer ? getActiveAwardsForPlayer(myPlayer.id, today).filter(a => a.prizeType === "star") : [];
       if (myPlayer && myStarAwards.length) {
@@ -1933,10 +1943,25 @@
       });
     }
 
+    // Aggiungi premio al catalogo Admin
+    el("btnAddPrizeCatalog").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const label = el("newPrizeLabel").value.trim();
+      const type = el("newPrizeType").value;
+      const description = el("newPrizeDesc").value.trim() || "Premio personalizzato Coppa (valido 7 giorni).";
+      const pts = Number(el("newPrizePts").value || 0);
+      if (!label) return alert("Inserisci il nome del premio.");
+      state.prizeCatalog = [
+        ...getPrizeCatalog(),
+        { id: "pr_" + Date.now(), type, pts, label, enabled: true, description }
+      ];
+      el("newPrizeLabel").value = ""; el("newPrizeDesc").value = ""; el("newPrizePts").value = 5;
+      await saveState();
+    };
+
     // Uso premio 🌟
     el("btnUseStarReward").onclick = async () => {
-      const myPlayer = getMyPlayer();
-      if (!currentUser || !myPlayer) return;
+      const myPlayer = getMyPlayer(); if (!currentUser || !myPlayer) return;
       const today = todayKey();
       const award = getActiveAwardsForPlayer(myPlayer.id, today).find(a => a.prizeType === "star");
       if (!award) return alert("Nessun premio 🌟 attivo.");
@@ -1948,7 +1973,6 @@
       const myPts = totals[myPlayer.id] || 0;
       const topPts = ranked[0] ? (totals[ranked[0].id] || 0) : myPts;
 
-      // Caso 1: primo a pari merito -> scudo per tutti i giocatori a pari merito al 1°
       if (idx === 0 || myPts === topPts) {
         const tiedLeaders = ranked.filter(p => (totals[p.id] || 0) === topPts);
         const exp = addDaysKey(today, 7);
@@ -1961,7 +1985,6 @@
         return alert("Scudo 🛡️ attivato per la testa della classifica!");
       }
 
-      // Caso 2: aggancia il giocatore immediatamente sopra
       const targetAbove = ranked[idx - 1];
       const delta = Math.max(0, (totals[targetAbove.id] || 0) - myPts);
       state.cupAwards = (state.cupAwards || []).map(a => a.id === award.id ? { ...a, consumed: true } : a);
@@ -1984,32 +2007,21 @@
     el("btnAdminAssignAward").onclick = async () => {
       if (!isAdmin) return alert("Solo Admin.");
       const monthKey = el("adminAwardMonthSelect").value || todayKey().slice(0, 7);
-      const playerId = el("adminAwardPlayerSelect").value;
-      const prizeId = el("adminAwardPrizeSelect").value;
-      const player = (state.players || []).find(p => p.id === playerId);
-      const prize = getPrizeCatalog().find(p => p.id === prizeId);
+      const player = (state.players || []).find(p => p.id === el("adminAwardPlayerSelect").value);
+      const prize = getPrizeCatalog().find(p => p.id === el("adminAwardPrizeSelect").value);
       if (!player || !prize) return alert("Seleziona giocatore e premio.");
 
       const assignedDay = todayKey();
       state.cupAwards = [
         ...(state.cupAwards || []),
         {
-          id: "aw_" + Date.now(),
-          monthKey,
-          playerId: player.id,
-          playerName: player.name,
-          prizeId: prize.id,
-          prizeType: prize.type,
-          prizeLabel: prize.label,
-          assignedDayKey: assignedDay,
-          expiresAtDayKey: addDaysKey(assignedDay, 7),
-          consumed: false,
-          revoked: false,
-          autoAssigned: false
+          id: "aw_" + Date.now(), monthKey, playerId: player.id, playerName: player.name,
+          prizeId: prize.id, prizeType: prize.type, prizePts: Number(prize.pts || 0), prizeLabel: prize.label,
+          assignedDayKey: assignedDay, expiresAtDayKey: addDaysKey(assignedDay, 7),
+          consumed: false, revoked: false, autoAssigned: false
         }
       ];
-      await saveState();
-      alert("Premio assegnato.");
+      await saveState(); alert("Premio assegnato.");
     };
 
     el("btnAdminAutoAwardPrevMonth").onclick = async () => {
@@ -2020,8 +2032,7 @@
       const model = computeCupModel(state.players || [], state.logs || [], prevMonthKey);
       if (!model.ranking.length || model.ranking[0][1].matches === 0) return alert("Nessun match nel mese precedente.");
 
-      const winnerName = model.ranking[0][0];
-      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === winnerName.toLowerCase());
+      const winnerObj = (state.players || []).find(p => p.name.toLowerCase() === model.ranking[0][0].toLowerCase());
       if (!winnerObj) return alert("Vincitore non trovato tra i giocatori.");
 
       const enabledPrizes = getPrizeCatalog().filter(p => p.enabled);
@@ -2032,18 +2043,10 @@
       state.cupAwards = [
         ...(state.cupAwards || []),
         {
-          id: "aw_" + Date.now(),
-          monthKey: prevMonthKey,
-          playerId: winnerObj.id,
-          playerName: winnerObj.name,
-          prizeId: picked.id,
-          prizeType: picked.type,
-          prizeLabel: picked.label,
-          assignedDayKey: assignedDay,
-          expiresAtDayKey: addDaysKey(assignedDay, 7),
-          consumed: false,
-          revoked: false,
-          autoAssigned: true
+          id: "aw_" + Date.now(), monthKey: prevMonthKey, playerId: winnerObj.id, playerName: winnerObj.name,
+          prizeId: picked.id, prizeType: picked.type, prizePts: Number(picked.pts || 0), prizeLabel: picked.label,
+          assignedDayKey: assignedDay, expiresAtDayKey: addDaysKey(assignedDay, 7),
+          consumed: false, revoked: false, autoAssigned: true
         }
       ];
       await saveState();
@@ -2061,6 +2064,7 @@
     el("btnPickMyAvatar").onclick = () => { if (!currentUser || !getMyPlayer()) return; el("myAvatarFile").click(); };
     el("myAvatarFile").onchange = async (e) => {
       const f = e.target.files?.[0]; const mine = getMyPlayer(); if (!f || !mine) return;
+      const dataUrl = await fileToCompressedDataUrl(f, 240, 0.78);
       state.players = state.players.map(p => p.id === mine.id ? { ...p, avatarUrl: dataUrl } : p);
       await saveState(); e.target.value = "";
     };
@@ -2079,11 +2083,7 @@
     };
     el("btnRemoveSticker").onclick = async () => { if (!isAdmin) return; state.headerStickerUrl = ""; await saveState(); };
 
-    el("btnSaveCupName").onclick = async () => {
-      if (!isAdmin) return alert("Solo Admin.");
-      state.cupName = el("cupNameInput").value.trim() || "Trofeo Coppa";
-      await saveState(); alert("Nome Coppa aggiornato.");
-    };
+    el("btnSaveCupName").onclick = async () => { if (!isAdmin) return alert("Solo Admin."); state.cupName = el("cupNameInput").value.trim() || "Trofeo Coppa"; await saveState(); alert("Nome Coppa aggiornato."); };
     el("btnPickCupImage").onclick = () => { if (!isAdmin) return alert("Solo Admin."); el("cupImageFile").click(); };
     el("cupImageFile").onchange = async (e) => {
       const f = e.target.files?.[0]; if (!f || !isAdmin) return;
@@ -2091,11 +2091,7 @@
       await saveState(); e.target.value = "";
     };
     el("btnRemoveCupImage").onclick = async () => { if (!isAdmin) return; state.cupImageUrl = ""; await saveState(); };
-    el("cupTestAllDaysCheckbox").onchange = async (e) => {
-      if (!isAdmin) return alert("Solo Admin.");
-      state.cupTestAllDays = Boolean(e.target.checked);
-      await saveState();
-    };
+    el("cupTestAllDaysCheckbox").onchange = async (e) => { if (!isAdmin) return alert("Solo Admin."); state.cupTestAllDays = Boolean(e.target.checked); await saveState(); };
 
     // Auth Google
     el("btnGoogleLogin").onclick = async () => {
@@ -2135,34 +2131,21 @@
         : flow.baseItem.label;
 
       const appliedAwardId = flow.chosenAward ? flow.chosenAward.id : "";
-      if (appliedAwardId) {
-        state.cupAwards = (state.cupAwards || []).map(a => a.id === appliedAwardId ? { ...a, consumed: true } : a);
-      }
+      if (appliedAwardId) state.cupAwards = (state.cupAwards || []).map(a => a.id === appliedAwardId ? { ...a, consumed: true } : a);
 
       state.logs.push({
-        id: "l_" + Date.now(),
-        createdAtMs: Date.now(),
+        id: "l_" + Date.now(), createdAtMs: Date.now(),
         ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
-        playerId: player.id,
-        playerName: player.name,
-        baseId: flow.baseItem.id,
-        baseLabel: flow.baseItem.label,
-        baseMode: flow.baseItem.kind,
+        playerId: player.id, playerName: player.name,
+        baseId: flow.baseItem.id, baseLabel: flow.baseItem.label, baseMode: flow.baseItem.kind,
         excludeAvg: Boolean(flow.baseItem.excludeAvg),
-        taskId: flow.task ? flow.task.id : "",
-        taskName: flow.task ? flow.task.name : flow.baseItem.label,
-        jobId: flow.job ? flow.job.id : "",
-        jobName: flow.job ? flow.job.name : "",
+        taskId: flow.task ? flow.task.id : "", taskName: flow.task ? flow.task.name : flow.baseItem.label,
+        jobId: flow.job ? flow.job.id : "", jobName: flow.job ? flow.job.name : "",
         summary: flow.chosenAward ? `${summary} · ${flow.chosenAward.prizeLabel}` : summary,
         bloodDonation: Boolean(flow.bloodActive),
-        comboMods: flow.chosenCombo || [],
-        globalMods: flow.chosenGlobal || [],
-        manualMods: flow.manualList || [],
-        appliedAwardId,
-        prizeIds: appliedAwardId ? [appliedAwardId] : [],
-        points: flow.total,
-        dayKey,
-        date: now.toLocaleString("it-IT")
+        comboMods: flow.chosenCombo || [], globalMods: flow.chosenGlobal || [], manualMods: flow.manualList || [],
+        appliedAwardId, prizeIds: appliedAwardId ? [appliedAwardId] : [],
+        points: flow.total, dayKey, date: now.toLocaleString("it-IT")
       });
 
       selectedCalDayKey = dayKey;
@@ -2179,14 +2162,9 @@
         isAdmin = true; el("adminBadge").textContent = "Admin"; el("adminLockCard").style.display = "none"; el("adminPanel").style.display = "block"; render();
       } else alert("PIN errato.");
     };
-    el("btnLockAdmin").onclick = () => {
-      isAdmin = false; el("pinInput").value = ""; el("adminBadge").textContent = "Ospite"; el("adminLockCard").style.display = "block"; el("adminPanel").style.display = "none"; render();
-    };
+    el("btnLockAdmin").onclick = () => { isAdmin = false; el("pinInput").value = ""; el("adminBadge").textContent = "Ospite"; el("adminLockCard").style.display = "block"; el("adminPanel").style.display = "none"; render(); };
 
-    el("btnCancelEditBaseItem").onclick = () => {
-      editingBaseItemId = null; el("baseItemLabel").value = ""; el("baseItemPts").value = 0; el("baseItemKind").value = "turno"; el("baseItemExcludeAvg").checked = false;
-      el("btnSaveBaseItem").textContent = "Aggiungi Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "none";
-    };
+    el("btnCancelEditBaseItem").onclick = () => { editingBaseItemId = null; el("baseItemLabel").value = ""; el("baseItemPts").value = 0; el("baseItemKind").value = "turno"; el("baseItemExcludeAvg").checked = false; el("btnSaveBaseItem").textContent = "Aggiungi Turno / Voce Base"; el("btnCancelEditBaseItem").style.display = "none"; };
     el("btnSaveBaseItem").onclick = async () => {
       const label = el("baseItemLabel").value.trim(); if (!label) return alert("Inserisci il nome del turno/voce.");
       const payload = { label, pts: Number(el("baseItemPts").value || 0), kind: el("baseItemKind").value, excludeAvg: el("baseItemExcludeAvg").checked };
@@ -2197,10 +2175,7 @@
 
     el("btnSaveBloodPts").onclick = async () => { state.bloodDonationPts = Number(el("bloodPtsInput").value || 0); await saveState(); alert("Aggiornato."); };
 
-    el("btnCancelEditTask").onclick = () => {
-      editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false;
-      el("btnAddTask").textContent = "Salva Mansione"; el("btnCancelEditTask").style.display = "none";
-    };
+    el("btnCancelEditTask").onclick = () => { editingTaskId = null; el("taskName").value = ""; el("taskPts").value = 0; el("taskSkipJobs").checked = false; el("btnAddTask").textContent = "Salva Mansione"; el("btnCancelEditTask").style.display = "none"; };
     el("btnAddTask").onclick = async () => {
       const name = el("taskName").value.trim(); if (!name) return alert("Inserisci il nome della mansione.");
       const skipJobs = el("taskSkipJobs").checked; const pts = Number(el("taskPts").value || 0);
