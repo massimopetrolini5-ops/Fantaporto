@@ -319,7 +319,7 @@
           <div>
             <h2 id="cupTitle" style="margin:0;">Trofeo Coppa</h2>
             <p id="cupSubtitle" class="muted" style="margin:4px 0 0;">
-              Max 2 scontri/settimana (1 a riposo, max 1 riposo/mese) su giorni comuni.
+              Dal 28/12/2026: 1 a riposo al giorno, coppie rotanti, stand-by se manca il punteggio.
               3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.
             </p>
           </div>
@@ -342,7 +342,7 @@
       </div>
 
       <div class="card">
-        <h2>Dettaglio Giornate Coppa</h2>
+        <h2>Dettaglio Giornate Coppa e Stand-by</h2>
         <div id="cupMatchesList" class="muted">Nessuna giornata disponibile.</div>
       </div>
     </section>
@@ -680,6 +680,8 @@
       appId: "1:570661661279:web:5acba16891038526fb09ea"
     };
 
+    const CUP_START_DAY_KEY = "2026-12-28";
+
     const FALLBACK_CUP_PLAYERS = [
       "Andrea", "Claudio", "Federico", "Giulia",
       "Ivan", "Lidia", "Massimo", "Mirko", "Roberto"
@@ -732,7 +734,7 @@
       cupImageUrl: "",
       cupTestAllDays: false,
       cupPlayerIds: [],
-      cupRecoveryWeeks: [], // array di weekKey (es. ["2026-W51"]) forzate dall'Admin
+      cupRecoveryWeeks: [],
       prizeCatalog: DEFAULT_PRIZE_CATALOG,
       cupAwards: [],
       starAdjustments: [],
@@ -950,98 +952,116 @@
       const validLogs = logs.filter(l => {
         if (isLogExcludedFromAvg(l)) return false;
         const dk = extractDayKey(l);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return false;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk) || dk < CUP_START_DAY_KEY) return false;
         return Boolean(resolveCupPlayerName(l, players, roster));
       });
 
-      const byWeek = new Map();
+      const byDay = new Map();
       validLogs.forEach(l => {
-        const wk = getIsoWeekKey(extractDayKey(l));
-        if (!byWeek.has(wk)) byWeek.set(wk, []);
-        byWeek.get(wk).push(l);
+        const dk = extractDayKey(l);
+        const name = resolveCupPlayerName(l, players, roster);
+        if (!name) return;
+        if (!byDay.has(dk)) byDay.set(dk, new Map());
+        const dm = byDay.get(dk);
+        dm.set(name, (dm.get(name) || 0) + Number(l.points || 0) * -1);
       });
 
+      const today = todayKey();
+      if (today >= CUP_START_DAY_KEY) {
+        if (!byDay.has(CUP_START_DAY_KEY)) byDay.set(CUP_START_DAY_KEY, new Map());
+        if (!byDay.has(today)) byDay.set(today, new Map());
+      }
+
+      const days = Array.from(byDay.keys()).sort();
+      const weeks = Array.from(new Set(days.map(getIsoWeekKey))).sort();
+
       const stats = new Map(roster.map(p => [p, { tablePts: 0, wins: 0, draws: 0, losses: 0, invPts: 0, matches: 0, form: [] }]));
-      const monthMatchesCount = new Map();
-      const monthPairCount = new Map();
       const monthByeCount = new Map();
+      const weekMatchCount = new Map();
+      const monthMatchCount = new Map();
+      const recentPairLastDay = new Map();
       const h2hWins = new Map();
-      const summaries = [];
-      const alerts = [];
 
       let lastByePlayer = null;
-      const weeks = Array.from(byWeek.keys()).sort();
+      const summaries = [];
+      const standByItems = [];
+      const alerts = [];
 
-      weeks.forEach((wk, wIdx) => {
-        const wLogs = byWeek.get(wk);
-        const playerDays = new Map();
-        const weekDays = new Set();
+      days.forEach((dk, dIdx) => {
+        const mk = dk.slice(0, 7);
+        const wk = getIsoWeekKey(dk);
+        const dayScores = byDay.get(dk) || new Map();
 
-        wLogs.forEach(l => {
-          const dk = extractDayKey(l);
-          const name = resolveCupPlayerName(l, players, roster);
-          if (!name) return;
-          weekDays.add(dk);
-          if (!playerDays.has(name)) playerDays.set(name, new Map());
-          const dm = playerDays.get(name);
-          dm.set(dk, (dm.get(dk) || 0) + Number(l.points || 0) * -1);
-        });
-
-        const weekMonthKey = (wLogs.map(l => extractDayKey(l).slice(0, 7)).sort()[0]) || wk;
-        const forceRecovery = recoveryWeeks.has(wk);
-
-        // Riposo mensile: max 1 riposo/mese per persona, evitando riposi consecutivi
-        const byeCandidates = [...roster].sort((a, b) => {
-          const bA = monthByeCount.get(`${weekMonthKey}|${a}`) || 0;
-          const bB = monthByeCount.get(`${weekMonthKey}|${b}`) || 0;
-          if (bA !== bB) return bA - bB;
-          const consA = a === lastByePlayer ? 1 : 0;
-          const consB = b === lastByePlayer ? 1 : 0;
-          if (consA !== consB) return consA - consB;
-          const rotA = (roster.indexOf(a) - (wIdx % roster.length) + roster.length) % roster.length;
-          const rotB = (roster.indexOf(b) - (wIdx % roster.length) + roster.length) % roster.length;
+        const byeOrder = [...roster].sort((a, b) => {
+          const mA = monthByeCount.get(`${mk}|${a}`) || 0;
+          const mB = monthByeCount.get(`${mk}|${b}`) || 0;
+          if (mA !== mB) return mA - mB;
+          if (a === lastByePlayer && b !== lastByePlayer) return 1;
+          if (b === lastByePlayer && a !== lastByePlayer) return -1;
+          const rotA = (roster.indexOf(a) + dIdx) % roster.length;
+          const rotB = (roster.indexOf(b) + dIdx) % roster.length;
           return rotA - rotB;
         });
 
-        const byePlayer = byeCandidates[0] || null;
+        const byePlayer = byeOrder[0] || null;
         if (byePlayer) {
           lastByePlayer = byePlayer;
-          const curBye = monthByeCount.get(`${weekMonthKey}|${byePlayer}`) || 0;
-          monthByeCount.set(`${weekMonthKey}|${byePlayer}`, curBye + 1);
-          if (curBye + 1 > 1) {
-            alerts.push(`${weekMonthKey}: ${byePlayer} ha superato 1 riposo mensile (${curBye + 1}).`);
+          const curBye = (monthByeCount.get(`${mk}|${byePlayer}`) || 0) + 1;
+          monthByeCount.set(`${mk}|${byePlayer}`, curBye);
+          if (curBye > 1) {
+            alerts.push(`${mk}: ${byePlayer} ha superato 1 riposo mensile (${curBye}).`);
           }
         }
 
-        const activePlayers = roster.filter(p => p !== byePlayer);
-        const capByPlayer = new Map(roster.map(p => [p, p === byePlayer ? 1 : 2]));
-        const usedWeekCount = new Map(roster.map(p => [p, 0]));
-        const usedWeekPairs = new Set();
+        const active = roster.filter(p => p !== byePlayer);
+        const usedToday = new Set();
+        const pairings = [];
+        const dayStandBy = [];
 
-        // Fase 1: candidati su giorni comuni
-        const candidates = [];
-        for (let i = 0; i < activePlayers.length; i++) {
-          for (let j = i + 1; j < activePlayers.length; j++) {
-            const a = activePlayers[i];
-            const b = activePlayers[j];
-            const daysA = playerDays.get(a);
-            const daysB = playerDays.get(b);
-            if (!daysA || !daysB) continue;
-            const commonDays = [...daysA.keys()].filter(dk => daysB.has(dk)).sort();
-            if (commonDays.length) candidates.push({ a, b, commonDays, isRecovery: false });
+        const pairs = [];
+        for (let i = 0; i < active.length; i++) {
+          for (let j = i + 1; j < active.length; j++) {
+            const a = active[i], b = active[j];
+            const pairKey = a < b ? `${a}__${b}` : `${b}__${a}`;
+            const lastDay = recentPairLastDay.get(pairKey);
+            const repeatPenalty = lastDay === undefined ? 0 : (dIdx - lastDay === 1 ? 500 : 80);
+            const wSum = (weekMatchCount.get(`${wk}|${a}`) || 0) + (weekMatchCount.get(`${wk}|${b}`) || 0);
+            const mSum = (monthMatchCount.get(`${mk}|${a}`) || 0) + (monthMatchCount.get(`${mk}|${b}`) || 0);
+            pairs.push({ a, b, pairKey, score: repeatPenalty + wSum * 20 + mSum * 5 });
           }
         }
+        pairs.sort((x, y) => x.score - y.score || x.pairKey.localeCompare(y.pairKey));
 
-        const weekMatches = [];
-        const applyMatch = (a, b, pairKey, dk, sA, sB, isRecovery) => {
-          usedWeekCount.set(a, usedWeekCount.get(a) + 1);
-          usedWeekCount.set(b, usedWeekCount.get(b) + 1);
-          usedWeekPairs.add(pairKey);
+        pairs.forEach(({ a, b, pairKey }) => {
+          if (usedToday.has(a) || usedToday.has(b)) return;
 
-          monthMatchesCount.set(`${weekMonthKey}|${a}`, (monthMatchesCount.get(`${weekMonthKey}|${a}`) || 0) + 1);
-          monthMatchesCount.set(`${weekMonthKey}|${b}`, (monthMatchesCount.get(`${weekMonthKey}|${b}`) || 0) + 1);
-          monthPairCount.set(`${weekMonthKey}|${pairKey}`, (monthPairCount.get(`${weekMonthKey}|${pairKey}`) || 0) + 1);
+          const capA = a === byePlayer ? 1 : 2;
+          const capB = b === byePlayer ? 1 : 2;
+          const wA = weekMatchCount.get(`${wk}|${a}`) || 0;
+          const wB = weekMatchCount.get(`${wk}|${b}`) || 0;
+          if (!state.cupTestAllDays && !recoveryWeeks.has(wk) && (wA >= capA || wB >= capB)) return;
 
+          usedToday.add(a);
+          usedToday.add(b);
+          recentPairLastDay.set(pairKey, dIdx);
+
+          const hasA = dayScores.has(a);
+          const hasB = dayScores.has(b);
+          if (!hasA || !hasB) {
+            const missing = [!hasA ? a : null, !hasB ? b : null].filter(Boolean).join(", ");
+            const note = `${dk} · ${a} vs ${b} in stand-by (manca punteggio: ${missing})`;
+            dayStandBy.push(note);
+            if (monthFilter === "ALL" || mk === monthFilter) standByItems.push(note);
+            return;
+          }
+
+          weekMatchCount.set(`${wk}|${a}`, wA + 1);
+          weekMatchCount.set(`${wk}|${b}`, wB + 1);
+          monthMatchCount.set(`${mk}|${a}`, (monthMatchCount.get(`${mk}|${a}`) || 0) + 1);
+          monthMatchCount.set(`${mk}|${b}`, (monthMatchCount.get(`${mk}|${b}`) || 0) + 1);
+
+          const sA = dayScores.get(a);
+          const sB = dayScores.get(b);
           const stA = stats.get(a);
           const stB = stats.get(b);
           stA.invPts += sA; stB.invPts += sB;
@@ -1062,78 +1082,13 @@
             stA.draws += 1; stA.tablePts += 1; stA.form.push("N");
             stB.draws += 1; stB.tablePts += 1; stB.form.push("N");
           }
-          const recTag = isRecovery ? ` <span class="pill">Recupero</span>` : "";
-          weekMatches.push({ dayKey: dk, text: `${a} vs ${b} → <strong>${winner}</strong>${recTag}` });
-        };
-
-        while (true) {
-          let best = null;
-          let bestScore = Infinity;
-          for (const cand of candidates) {
-            const { a, b, commonDays } = cand;
-            const pairKey = a < b ? `${a}__${b}` : `${b}__${a}`;
-            if (usedWeekPairs.has(pairKey)) continue;
-            if (usedWeekCount.get(a) >= capByPlayer.get(a) || usedWeekCount.get(b) >= capByPlayer.get(b)) continue;
-            const mA = monthMatchesCount.get(`${weekMonthKey}|${a}`) || 0;
-            const mB = monthMatchesCount.get(`${weekMonthKey}|${b}`) || 0;
-            const pCount = monthPairCount.get(`${weekMonthKey}|${pairKey}`) || 0;
-            const wSum = (usedWeekCount.get(a) || 0) + (usedWeekCount.get(b) || 0);
-            const score = pCount * 1000 + (mA + mB) * 20 + wSum * 3;
-            if (score < bestScore) { bestScore = score; best = { a, b, pairKey, commonDays }; }
-          }
-          if (!best) break;
-          const { a, b, pairKey, commonDays } = best;
-          const dk = commonDays[(wIdx + a.charCodeAt(0) + b.charCodeAt(0)) % commonDays.length];
-          applyMatch(a, b, pairKey, dk, playerDays.get(a).get(dk), playerDays.get(b).get(dk), false);
-        }
-
-        // Fase 2: recupero forzato Admin per la settimana selezionata
-        if (forceRecovery) {
-          const fallbackDay = [...weekDays].sort().slice(-1)[0] || `${wk}-rec`;
-          const recCandidates = [];
-          for (let i = 0; i < activePlayers.length; i++) {
-            for (let j = i + 1; j < activePlayers.length; j++) {
-              const a = activePlayers[i];
-              const b = activePlayers[j];
-              const sA = [...(playerDays.get(a)?.values() || [0])].reduce((x, y) => x + y, 0) / Math.max(1, playerDays.get(a)?.size || 1);
-              const sB = [...(playerDays.get(b)?.values() || [0])].reduce((x, y) => x + y, 0) / Math.max(1, playerDays.get(b)?.size || 1);
-              recCandidates.push({ a, b, sA, sB });
-            }
-          }
-          while (true) {
-            let best = null;
-            let bestScore = Infinity;
-            for (const cand of recCandidates) {
-              const { a, b, sA, sB } = cand;
-              const pairKey = a < b ? `${a}__${b}` : `${b}__${a}`;
-              if (usedWeekPairs.has(pairKey)) continue;
-              if (usedWeekCount.get(a) >= capByPlayer.get(a) || usedWeekCount.get(b) >= capByPlayer.get(b)) continue;
-              const mA = monthMatchesCount.get(`${weekMonthKey}|${a}`) || 0;
-              const mB = monthMatchesCount.get(`${weekMonthKey}|${b}`) || 0;
-              const pCount = monthPairCount.get(`${weekMonthKey}|${pairKey}`) || 0;
-              const score = pCount * 1000 + (mA + mB) * 20;
-              if (score < bestScore) { bestScore = score; best = { a, b, pairKey, sA, sB }; }
-            }
-            if (!best) break;
-            applyMatch(best.a, best.b, best.pairKey, fallbackDay, best.sA, best.sB, true);
-          }
-        }
-
-        const countsActive = activePlayers.map(p => usedWeekCount.get(p) || 0);
-        const minC = countsActive.length ? Math.min(...countsActive) : 0;
-        const maxC = countsActive.length ? Math.max(...countsActive) : 0;
-        if (!state.cupTestAllDays && activePlayers.length >= 2 && (maxC - minC > 0 || maxC < 2)) {
-          const lowPlayers = activePlayers.filter(p => (usedWeekCount.get(p) || 0) < 2);
-          alerts.push(`${wk}: disparità scontri (riposo ${byePlayer}; sotto 2 scontri: ${lowPlayers.join(", ") || "—"}).`);
-        }
-
-        const byDay = new Map();
-        weekMatches.forEach(m => {
-          if (monthFilter !== "ALL" && m.dayKey.slice(0, 7) !== monthFilter) return;
-          if (!byDay.has(m.dayKey)) byDay.set(m.dayKey, []);
-          byDay.get(m.dayKey).push(m.text);
+          const recTag = recoveryWeeks.has(wk) ? ` <span class="pill">Recupero</span>` : "";
+          pairings.push(`${a} vs ${b} → <strong>${winner}</strong>${recTag}`);
         });
-        byDay.forEach((pairings, dk) => summaries.push({ dayKey: dk, week: wk, byePlayer, pairings }));
+
+        if (monthFilter === "ALL" || mk === monthFilter) {
+          summaries.push({ dayKey: dk, week: wk, byePlayer, pairings, standByCount: dayStandBy.length });
+        }
       });
 
       const ranking = Array.from(stats.entries()).sort((a, b) => {
@@ -1145,19 +1100,21 @@
         return a[0].localeCompare(b[0], "it");
       });
 
-      const matchCounts = ranking.map(([, s]) => s.matches);
-      if (matchCounts.length && Math.max(...matchCounts) - Math.min(...matchCounts) > 1) {
-        alerts.push(`Differenza totale scontri nel periodo: min ${Math.min(...matchCounts)}, max ${Math.max(...matchCounts)}.`);
-      }
-
-      return { roster, weeks, ranking, summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)), alerts };
+      return {
+        roster,
+        weeks,
+        ranking,
+        summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)),
+        standByItems,
+        alerts
+      };
     }
 
     function populateCupMonthFilter(logs) {
       const select = el("cupMonthFilter");
       if (!select) return;
       const prev = select.value;
-      const months = Array.from(new Set(logs.map(extractDayKey).filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk)).map(dk => dk.slice(0, 7)))).sort().reverse();
+      const months = Array.from(new Set(logs.map(extractDayKey).filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk) && dk >= CUP_START_DAY_KEY).map(dk => dk.slice(0, 7)))).sort().reverse();
       select.innerHTML = `<option value="ALL">Tutti i mesi</option>` + months.map(m => `<option value="${m}">${formatMonthLabel(m)} (${m})</option>`).join("");
       if (prev && (prev === "ALL" || months.includes(prev))) select.value = prev;
       else if (months.length) select.value = months[0];
@@ -1212,7 +1169,7 @@
       if (state.cupImageUrl) { el("cupHeroImg").src = state.cupImageUrl; el("cupHeroBox").style.display = "block"; }
       else { el("cupHeroImg").removeAttribute("src"); el("cupHeroBox").style.display = "none"; }
 
-      const dayRuleText = state.cupTestAllDays ? "Modalità test attiva: tetto settimanale disattivato." : "Max 2 scontri/settimana (1 a riposo, max 1 riposo/mese) su giorni comuni.";
+      const dayRuleText = state.cupTestAllDays ? "Modalità test attiva: tetto settimanale disattivato." : "Dal 28/12/2026: 1 a riposo al giorno, coppie rotanti, stand-by se manca il punteggio.";
       el("cupSubtitle").textContent = `${dayRuleText} 3 pt vittoria · 1 pt pareggio · 0 pt sconfitta. Ultimi 5 scontri: V / N / L.`;
 
       populateCupMonthFilter(logs);
@@ -1222,7 +1179,6 @@
       el("cupAlertsBox").innerHTML = model.alerts.length ? `<div class="warn-box"><strong>Segnalazione Admin:</strong> ${model.alerts.join(" · ")}</div>` : "";
       el("adminCupAlerts").innerHTML = model.alerts.length ? model.alerts.map(a => `<div class="warn-box">${a}</div>`).join("") : `<div class="muted">Nessuna segnalazione di disparità.</div>`;
 
-      // Popola selettore recupero settimana Admin
       const weekSel = el("adminRecoveryWeekSelect");
       if (weekSel) {
         const prevW = weekSel.value;
@@ -1239,12 +1195,12 @@
 
       if (bannerEl) {
         const last = model.summaries[0];
-        bannerEl.innerHTML = last ? `<span class="muted">Ultima sfida (${last.dayKey}):</span><span class="pill">Riposo: ${last.byePlayer}</span>` : `<span class="muted">Rotazione mensile (max 1 riposo/mese): ${model.roster.join(" · ")}</span>`;
+        bannerEl.innerHTML = last ? `<span class="muted">Ultima giornata (${last.dayKey}):</span><span class="pill">Riposo: ${last.byePlayer}</span>` : `<span class="muted">Rotazione giornaliera: ${model.roster.join(" · ")}</span>`;
       }
 
       const hasAnyMatch = model.ranking.some(([, s]) => s.matches > 0);
       standingsEl.innerHTML = !hasAnyMatch
-        ? `<div class="muted">Nessun scontro diretto registrato per il filtro selezionato.</div>`
+        ? `<div class="muted">Nessun scontro diretto completato per il filtro selezionato.</div>`
         : model.ranking.map(([name, s], idx) => {
             const pObj = players.find(p => p.name.toLowerCase() === name.toLowerCase());
             const avatar = pObj?.avatarUrl ? `<img src="${pObj.avatarUrl}" alt="" />` : name.slice(0, 2).toUpperCase();
@@ -1259,7 +1215,12 @@
         return `<div class="list-item"><div><strong>${a.playerName}</strong> · <span class="pill">${a.prizeLabel}</span><div class="muted">${a.monthKey} · ${st}</div></div></div>`;
       }).join("") : `<div class="muted">Nessun premio assegnato.</div>`;
 
-      matchesEl.innerHTML = model.summaries.length ? model.summaries.map(d => `<div class="list-item"><div><strong>${d.dayKey}</strong> <span class="pill">Riposo: ${d.byePlayer}</span><div class="muted" style="margin-top:4px;">${d.pairings.join(" · ") || "Nessuna coppia completa"}</div></div></div>`).join("") : `<div class="muted">Nessuna giornata disponibile.</div>`;
+      const standByHtml = model.standByItems.length
+        ? `<div class="warn-box" style="margin-bottom:10px;"><strong>In stand-by (in attesa punteggio):</strong><br>${model.standByItems.join("<br>")}</div>`
+        : "";
+      matchesEl.innerHTML = standByHtml + (model.summaries.length
+        ? model.summaries.map(d => `<div class="list-item"><div><strong>${d.dayKey}</strong> <span class="pill">Riposo: ${d.byePlayer}</span>${d.standByCount ? ` <span class="pill">${d.standByCount} stand-by</span>` : ""}<div class="muted" style="margin-top:4px;">${d.pairings.join(" · ") || "In attesa di punteggi"}</div></div></div>`).join("")
+        : `<div class="muted">Nessuna giornata disponibile.</div>`);
     }
 
     el("cupMonthFilter").addEventListener("change", () => renderCupStandings(state.players || [], state.logs || []));
