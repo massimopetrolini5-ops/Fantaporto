@@ -101,6 +101,10 @@
       background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
       color: #fde68a; border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 13px;
     }
+    .preview-panel {
+      background: rgba(7, 17, 31, 0.65); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; margin-top: 8px; font-size: 12px; max-height: 220px; overflow-y: auto;
+    }
     .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
     .stat {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
@@ -237,17 +241,9 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 10px 14px; margin-bottom: 10px;
     }
-    .rank-meta {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;
-    }
-    .rank-meta-top {
-      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
-    }
-    .player-chip {
-      padding: 10px 12px; border-radius: 10px;
-      background: var(--panel-2); border: 1px solid var(--line);
-      font-size: 14px; font-weight: 700;
-    }
+    .rank-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .rank-meta-top { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .player-chip { padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
     .month-block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
     .month-block:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
     .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -267,7 +263,6 @@
     .cal-day.has-log .cal-tag { color: #86efac; font-weight: 700; }
     .cal-day.missing .cal-tag { color: #fcd34d; }
 
-    /* Lightbox immagini */
     .lightbox {
       position: fixed; inset: 0; z-index: 90;
       background: rgba(2, 6, 14, 0.9); backdrop-filter: blur(4px);
@@ -525,9 +520,23 @@
               <button id="btnAddPlayer" type="button" style="margin:0;">Aggiungi</button>
             </div>
             <div id="adminPlayers" style="margin-top:12px;"></div>
-            <h3>Sicurezza PIN e Database</h3>
+            <h3>Sicurezza PIN, Ricalcolo Retroattivo e Database</h3>
             <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
             <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
+
+            <div class="step-box">
+              <div class="step-head"><span class="step-title">Ricalcolo retroattivo storico da listino</span><span class="step-note">Sicuro con anteprima</span></div>
+              <p class="muted" style="margin:0 0 8px;">Riallinea i punteggi dei turni salvati ai valori correnti di Turni, Mansioni, Lavori, Donazione e Bonus/Malus fissi (mantenendo i manuali e riapplicando i premi Coppa).</p>
+              <div class="row2" style="margin-top:0;">
+                <select id="recalcMonthSelect">
+                  <option value="ALL">Tutti i mesi</option>
+                </select>
+                <button id="btnPreviewRecalc" type="button" class="secondary" style="margin:0;">Calcola anteprima</button>
+              </div>
+              <div id="recalcPreviewBox" class="preview-panel" style="display:none;"></div>
+              <button id="btnApplyRecalc" type="button" style="display:none;">Applica ricalcolo allo storico</button>
+            </div>
+
             <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
             <button id="btnWipeDb" type="button" class="danger">Svuota Mansioni + Storico su Firestore</button>
             <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
@@ -701,7 +710,6 @@
     </section>
   </div>
 
-  <!-- Lightbox globale per ingrandire tutte le immagini -->
   <div id="imageLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Anteprima immagine">
     <div class="lightbox-inner">
       <button id="lightboxClose" type="button" class="lightbox-close" aria-label="Chiudi">✕</button>
@@ -763,7 +771,6 @@
     const calRank = calTpl.cloneNode(true), calLog = calTpl.cloneNode(true);
     el("calendarHostRank").appendChild(calRank); el("calendarHostLog").appendChild(calLog); calTpl.remove();
 
-    // Lightbox handler
     function openLightbox(src, caption = "") {
       if (!src) return;
       el("lightboxImg").src = src;
@@ -779,10 +786,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
     document.addEventListener("click", (e) => {
       const img = e.target.closest('img[data-zoomable="1"]');
-      if (img && img.src) {
-        e.stopPropagation();
-        openLightbox(img.src, img.alt || img.dataset.caption || "");
-      }
+      if (img && img.src) { e.stopPropagation(); openLightbox(img.src, img.alt || img.dataset.caption || ""); }
     });
 
     function todayKey() {
@@ -829,6 +833,7 @@
     let selectedComboModIds = new Set(), selectedGlobalModIds = new Set(), selectedAwardId = null;
     let manualRows = [{ label: "", pts: 0 }];
     let editingBaseItemId = null, editingTaskId = null, editingJobId = null, editingGlobalModId = null, editingPrizeId = null;
+    let pendingRecalcChanges = null;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear(), calMonth = nowInit.getMonth(), selectedCalDayKey = todayKey();
@@ -902,6 +907,107 @@
       return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
     }
     function isLogExcludedFromAvg(logItem) { return logItem.excludeAvg !== undefined ? Boolean(logItem.excludeAvg) : logItem.baseMode === "riposo"; }
+
+    function recomputeLogEntry(logItem) {
+      const base = getBaseItems().find(b => b.id === logItem.baseId);
+      const task = getTasks().find(t => t.id === logItem.taskId);
+      const job = task?.jobs?.find(j => j.id === logItem.jobId);
+      const isTurno = base ? base.kind === "turno" : logItem.baseMode === "turno";
+      const isFerie = base ? base.kind === "ferie" : logItem.baseMode === "ferie";
+
+      const basePts = base ? Number(base.pts || 0) : Number(logItem.basePtsSnapshot ?? 0);
+      const taskPts = (isTurno && task) ? Number(task.pts || 0) : 0;
+      const jobPts = (isTurno && job) ? Number(job.pts || 0) : 0;
+      const bloodPts = (isFerie && logItem.bloodDonation) ? Number(state.bloodDonationPts ?? 2) : 0;
+
+      const comboCatalog = getComboMods(logItem.baseId || "", logItem.taskId || "", logItem.jobId || "");
+      const updatedComboMods = (logItem.comboMods || []).map(m => {
+        const live = comboCatalog.find(x => x.id === m.id || x.label === m.label);
+        return live ? { ...m, pts: Number(live.pts || 0) } : m;
+      });
+      const comboSum = updatedComboMods.reduce((sum, m) => sum + Number(m.pts || 0), 0);
+
+      const globalCatalog = getGlobalModifiers();
+      const updatedGlobalMods = (logItem.globalMods || []).map(m => {
+        const live = globalCatalog.find(x => x.id === m.id || x.label === m.label);
+        return live ? { ...m, pts: Number(live.pts || 0) } : m;
+      });
+      const globalSum = updatedGlobalMods.reduce((sum, m) => sum + Number(m.pts || 0), 0);
+
+      const manualSum = (logItem.manualMods || []).reduce((sum, m) => sum + Number(m.pts || 0), 0);
+      let total = basePts + taskPts + jobPts + bloodPts + comboSum + globalSum + manualSum;
+
+      let awardKind = "";
+      if (logItem.appliedAwardId) {
+        const award = (state.cupAwards || []).find(a => a.id === logItem.appliedAwardId);
+        if (award && !award.revoked) {
+          awardKind = award.prizeType;
+          if (award.prizeType === "x2") total *= 2;
+          else if (award.prizeType === "plus_custom" || award.prizeType === "plus5") total += Number(award.prizePts ?? 5);
+        }
+      }
+      return { total, updatedComboMods, updatedGlobalMods, awardKind };
+    }
+
+    function buildRecalcPlan(monthFilter = "ALL") {
+      const logs = state.logs || [];
+      const changes = [];
+      let totalDelta = 0, x2Count = 0;
+      logs.forEach((l, idx) => {
+        if (monthFilter !== "ALL" && extractMonthKey(l) !== monthFilter) return;
+        const oldPts = Number(l.points || 0);
+        const res = recomputeLogEntry(l);
+        if (res.total !== oldPts) {
+          const delta = res.total - oldPts;
+          totalDelta += delta;
+          if (res.awardKind === "x2") x2Count++;
+          changes.push({ idx, id: l.id, playerName: l.playerName, dayKey: extractDayKey(l), summary: l.summary || l.taskName || "Turno", oldPts, newPts: res.total, delta, awardKind: res.awardKind, updatedComboMods: res.updatedComboMods, updatedGlobalMods: res.updatedGlobalMods });
+        }
+      });
+      return { changes, totalDelta, x2Count };
+    }
+
+    function renderRecalcMonthOptions(logs) {
+      const sel = el("recalcMonthSelect");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const months = Array.from(new Set(logs.map(extractMonthKey).filter(m => /^\d{4}-\d{2}$/.test(m)))).sort().reverse();
+      sel.innerHTML = `<option value="ALL">Tutti i mesi</option>` + months.map(m => `<option value="${m}">${formatMonthLabel(m)} (${m})</option>`).join("");
+      if (prev === "ALL" || months.includes(prev)) sel.value = prev;
+    }
+
+    el("btnPreviewRecalc").onclick = () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const monthFilter = el("recalcMonthSelect").value || "ALL";
+      const plan = buildRecalcPlan(monthFilter);
+      pendingRecalcChanges = plan.changes;
+      const box = el("recalcPreviewBox");
+      box.style.display = "block";
+      if (!plan.changes.length) {
+        box.innerHTML = `<div class="muted">Nessuna registrazione da modificare per il filtro selezionato.</div>`;
+        el("btnApplyRecalc").style.display = "none";
+        return;
+      }
+      const rowsHtml = plan.changes.slice(0, 25).map(c => `<div class="list-item" style="padding:7px 9px;margin-bottom:5px;"><div><strong>${c.playerName}</strong> · ${c.dayKey} · <span class="muted">${c.summary}</span>${c.awardKind === "x2" ? ` <span class="pill">x2</span>` : ""}</div><span class="pts ${c.delta < 0 ? "neg" : ""}">${c.oldPts} → ${c.newPts} (${c.delta >= 0 ? "+" : ""}${c.delta})</span></div>`).join("");
+      box.innerHTML = `<div><strong>${plan.changes.length}</strong> registrazioni cambieranno · Delta totale: <strong>${plan.totalDelta >= 0 ? "+" : ""}${plan.totalDelta} pt</strong>${plan.x2Count ? ` · <span class="warn-box" style="display:inline-block;padding:2px 7px;margin:0;">${plan.x2Count} con premio x2</span>` : ""}</div><div style="margin-top:8px;">${rowsHtml}</div>${plan.changes.length > 25 ? `<div class="muted">...e altre ${plan.changes.length - 25} registrazioni.</div>` : ""}`;
+      el("btnApplyRecalc").style.display = "block";
+    };
+
+    el("btnApplyRecalc").onclick = async () => {
+      if (!isAdmin || !pendingRecalcChanges?.length) return;
+      if (!confirm(`Applicare il ricalcolo a ${pendingRecalcChanges.length} registrazioni su Firestore?`)) return;
+      const mapById = new Map(pendingRecalcChanges.map(c => [c.id, c]));
+      state.logs = (state.logs || []).map(l => {
+        const ch = mapById.get(l.id);
+        if (!ch) return l;
+        return { ...l, points: ch.newPts, comboMods: ch.updatedComboMods, globalMods: ch.updatedGlobalMods, recalculatedAtMs: Date.now() };
+      });
+      pendingRecalcChanges = null;
+      el("btnApplyRecalc").style.display = "none";
+      el("recalcPreviewBox").innerHTML = `<div class="muted">Ricalcolo salvato su Firestore.</div>`;
+      await saveState();
+      alert("Storico ricalcolato con successo!");
+    };
 
     function buildLogDetailChips(l) {
       const chips = [];
@@ -1287,6 +1393,7 @@
       el("bloodPtsInput").value = Number(state.bloodDonationPts ?? 2);
 
       const baseItems = getBaseItems(), players = state.players || [], logs = state.logs || [], tasks = getTasks(), globalMods = getGlobalModifiers(), myPlayer = getMyPlayer();
+      renderRecalcMonthOptions(logs);
       const selectedCupIds = Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length ? new Set(state.cupPlayerIds) : new Set(players.map(p => p.id));
       el("adminCupPlayers").innerHTML = players.length ? players.map(p => `<label class="check" style="margin-bottom:6px;"><input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} /><span>${p.name}</span></label>`).join("") : `<div class="muted">Nessun giocatore nell'app: la Coppa userà l'elenco predefinito di 9 nomi.</div>`;
       el("adminCupPlayers").querySelectorAll("[data-cup-player]").forEach(chk => chk.onchange = async () => { state.cupPlayerIds = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked")).map(i => i.dataset.cupPlayer); await saveState(); });
@@ -1389,7 +1496,7 @@
       state.logs.push({
         id: "l_" + Date.now(), createdAtMs: Date.now(), ownerUid: currentUser ? currentUser.uid : (player.ownerUid || ""),
         playerId: player.id, playerName: player.name, baseId: flow.baseItem.id, baseLabel: flow.baseItem.label, baseMode: flow.baseItem.kind,
-        excludeAvg: Boolean(flow.baseItem.excludeAvg), taskId: flow.task ? flow.task.id : "", taskName: flow.task ? flow.task.name : flow.baseItem.label,
+        basePtsSnapshot: Number(flow.baseItem.pts || 0), excludeAvg: Boolean(flow.baseItem.excludeAvg), taskId: flow.task ? flow.task.id : "", taskName: flow.task ? flow.task.name : flow.baseItem.label,
         jobId: flow.job ? flow.job.id : "", jobName: flow.job ? flow.job.name : "", summary: flow.chosenAward ? `${summary} · ${flow.chosenAward.prizeLabel}` : summary,
         bloodDonation: Boolean(flow.bloodActive), comboMods: flow.chosenCombo || [], globalMods: flow.chosenGlobal || [], manualMods: flow.manualList || [],
         appliedAwardId, prizeIds: appliedAwardId ? [appliedAwardId] : [], points: flow.total, dayKey, date: now.toLocaleString("it-IT")
