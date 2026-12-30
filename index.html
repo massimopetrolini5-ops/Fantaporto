@@ -32,14 +32,14 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: linear-gradient(180deg, #060e1a 0%, var(--bg) 100%);
       color: var(--text);
-      padding-top: 66px;
+      padding-top: 52px;
       padding-bottom: 92px;
     }
-    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; width: 100%; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 10px 16px 16px; width: 100%; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 14px 16px; margin-bottom: 14px;
+      padding: 12px 16px; margin-bottom: 12px;
     }
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .logo {
@@ -76,11 +76,11 @@
     .rank-pos.p1 { color: #facc15; }
     .rank-pos.p2 { color: #cbd5e1; }
     .rank-pos.p3 { color: #d97706; }
-    .form-strip { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+    .form-strip { display: inline-flex; gap: 3px; flex-wrap: nowrap; align-items: center; }
     .form-badge {
       display: inline-grid; place-items: center;
-      width: 20px; height: 20px; border-radius: 6px;
-      font-size: 11px; font-weight: 800; line-height: 1;
+      width: 19px; height: 19px; border-radius: 6px;
+      font-size: 10px; font-weight: 800; line-height: 1;
       border: 1px solid var(--line);
     }
     .form-badge.v { background: rgba(34, 197, 94, 0.22); color: #86efac; border-color: rgba(34, 197, 94, 0.55); }
@@ -93,14 +93,14 @@
     .dot.err { background: var(--danger); }
     .banner {
       background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: none; font-size: 14px;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: none; font-size: 14px;
     }
     .banner.show { display: block; }
     .warn-box {
       background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
       color: #fde68a; border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 13px;
     }
-    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
     .stat {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
       padding: 12px 8px; text-align: center; min-width: 0; overflow: hidden;
@@ -114,6 +114,29 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 16px; margin-bottom: 14px; min-width: 0;
     }
+    details.admin-acc {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      margin-bottom: 12px; overflow: hidden;
+    }
+    details.admin-acc > summary {
+      list-style: none; cursor: pointer; padding: 14px 16px;
+      font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(20, 39, 68, 0.45);
+    }
+    details.admin-acc > summary::-webkit-details-marker { display: none; }
+    details.admin-acc > summary::after { content: "▾"; color: var(--accent); font-size: 14px; }
+    details.admin-acc[open] > summary::after { content: "▴"; }
+    .acc-body { padding: 14px 16px 16px; border-top: 1px solid var(--line); }
+    .acc-sub {
+      border: 1px solid var(--line); border-radius: 12px; margin-top: 10px;
+      background: rgba(7, 17, 31, 0.35); overflow: hidden;
+    }
+    .acc-sub > summary {
+      list-style: none; cursor: pointer; padding: 11px 14px; font-size: 14px; font-weight: 700;
+      color: var(--accent); display: flex; align-items: center; justify-content: space-between;
+    }
+    .acc-sub > summary::-webkit-details-marker { display: none; }
+    .acc-sub-body { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
     .step-box {
       border: 1px solid var(--line); background: rgba(20, 39, 68, 0.55);
       border-radius: 14px; padding: 14px; margin-top: 12px;
@@ -187,11 +210,11 @@
     .tab.active { display: block; }
     .nav {
       position: fixed; left: 0; right: 0; top: 0;
-      background: rgba(7, 17, 31, 0.96); border-bottom: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 2px; z-index: 30;
+      background: rgba(7, 17, 31, 0.97); border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 4px 2px; z-index: 30;
     }
     .nav button {
-      margin: 0; padding: 8px 2px; background: transparent; color: var(--muted);
+      margin: 0; padding: 7px 2px; background: transparent; color: var(--muted);
       font-size: 10px; font-weight: 700; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
@@ -203,9 +226,14 @@
     .auth-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 12px 16px; margin-bottom: 14px;
+      padding: 12px 16px; margin-bottom: 12px;
     }
-    .rank-meta { text-align: right; flex-shrink: 0; }
+    .rank-meta {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;
+    }
+    .rank-meta-top {
+      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+    }
     .player-chip {
       padding: 10px 12px; border-radius: 10px;
       background: var(--panel-2); border: 1px solid var(--line);
@@ -335,7 +363,7 @@
 
       <div class="card">
         <h2>Premi Mensili Coppa</h2>
-        <p class="muted">Ogni mese il sistema assegna un premio casuale al vincitore (valido +7 giorni, uso una tantum; dopo il salvataggio del turno può rimuoverlo solo l'Admin).</p>
+        <p class="muted">Ogni mese il sistema assegna un premio al vincitore (valido +7 giorni, uso una tantum; dopo il salvataggio del turno può rimuoverlo solo l'Admin).</p>
         <div id="cupPrizeCatalogList"></div>
         <h3>Albo Premi Assegnati</h3>
         <div id="cupAwardsList" class="muted">Nessun premio assegnato.</div>
@@ -479,185 +507,214 @@
       </div>
 
       <div id="adminPanel" style="display:none;">
-        <div class="card">
-          <h2>Immagine / Sticker Header (Solo Admin)</h2>
-          <p class="muted">Immagine pulita accanto al titolo FANTAPORTO, visibile a tutti.</p>
-          <input id="headerStickerFile" type="file" accept="image/*" style="display:none;" />
-          <div class="actions-inline">
-            <button id="btnPickSticker" type="button" class="secondary mini-btn">Carica / Cambia immagine</button>
-            <button id="btnRemoveSticker" type="button" class="danger mini-btn">Rimuovi immagine</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Gestione Coppa e Premi (Solo Admin)</h2>
-          <label for="cupNameInput">Nome della Coppa</label>
-          <div class="row2" style="margin-top:0;">
-            <input id="cupNameInput" type="text" placeholder="Es. Coppa Porto" />
-            <button id="btnSaveCupName" type="button" class="secondary" style="margin:0;">Salva nome Coppa</button>
-          </div>
-
-          <label>Immagine Coppa (visibile nella scheda Coppa solo se caricata)</label>
-          <input id="cupImageFile" type="file" accept="image/*" style="display:none;" />
-          <div class="actions-inline">
-            <button id="btnPickCupImage" type="button" class="secondary mini-btn">Carica / Cambia immagine Coppa</button>
-            <button id="btnRemoveCupImage" type="button" class="danger mini-btn">Rimuovi immagine Coppa</button>
-          </div>
-
-          <label class="check" style="margin-top:12px;">
-            <input id="cupTestAllDaysCheckbox" type="checkbox" />
-            <span>Modalità test Coppa (ignora il tetto settimanale di 2 scontri)</span>
-          </label>
-
-          <h3>Forza Recupero / Bilancia Settimana</h3>
-          <div class="row2">
-            <select id="adminRecoveryWeekSelect"></select>
-            <button id="btnForceWeekRecovery" type="button" class="secondary" style="margin:0;">Forza recupero settimana</button>
-          </div>
-          <div id="adminRecoveryList" style="margin-top:8px;"></div>
-
-          <h3>Aggiungi Nuovo Premio al Catalogo</h3>
-          <div class="row2">
-            <input id="newPrizeLabel" type="text" placeholder="Nome (es. +3 pt / Jolly)" />
-            <select id="newPrizeType">
-              <option value="plus5">Bonus punti fisso</option>
-              <option value="x2">Moltiplicatore x2</option>
-              <option value="star">Aggancio / Scudo (🌟)</option>
-            </select>
-          </div>
-          <div class="manual-row" style="margin-top:8px;">
-            <input id="newPrizeDesc" type="text" placeholder="Descrizione del premio" />
-            <input id="newPrizePts" type="number" placeholder="Pt (se fisso)" value="5" />
-            <button id="btnAddPrizeCatalog" type="button" class="mini-btn">+ Premio</button>
-          </div>
-          <div id="adminPrizeCatalog"></div>
-
-          <h3>Assegnazione Vincitore Mensile Coppa (+7 gg)</h3>
-          <div class="row2">
-            <select id="adminAwardMonthSelect"></select>
-            <select id="adminAwardPlayerSelect"></select>
-          </div>
-          <div class="row2">
-            <select id="adminAwardPrizeSelect"></select>
-            <button id="btnAdminAssignAward" type="button" style="margin:0;">Assegna / Conferma Premio</button>
-          </div>
-          <button id="btnAdminAutoAwardPrevMonth" type="button" class="secondary">Assegna Automatico Mese Precedente</button>
-          <div id="adminCupAwardsList" style="margin-top:10px;"></div>
-
-          <h3>Segnalazioni Bilanciamento Coppa (Intervento Admin)</h3>
-          <div id="adminCupAlerts" class="muted">Nessuna segnalazione.</div>
-
-          <h3>Partecipanti Coppa (presi dai giocatori dell'app)</h3>
-          <div id="adminCupPlayers" style="margin-top:8px;"></div>
-        </div>
-
-        <div class="card">
-          <h2>Step 1 · Turni / Voci Base (Aggiungi, Modifica, Elimina)</h2>
-          <div class="row2">
-            <input id="baseItemLabel" type="text" placeholder="Es. 1°turno, 2°turno, 3°turno, 4°turno, Feria" />
-            <input id="baseItemPts" type="number" placeholder="Punti base" value="0" />
-          </div>
-          <div class="row2" style="align-items:center;">
-            <select id="baseItemKind">
-              <option value="turno">Turno (passa a Step 2 Mansione)</option>
-              <option value="ferie">Feria (salta diretto a Step 4)</option>
-              <option value="riposo">Riposo / Escluso (salta a Step 4)</option>
-            </select>
-            <label class="check" style="margin:0;">
-              <input id="baseItemExcludeAvg" type="checkbox" />
-              <span>Escludi da media</span>
-            </label>
-          </div>
-          <button id="btnSaveBaseItem" type="button">Aggiungi Turno / Voce Base</button>
-          <button id="btnCancelEditBaseItem" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
-          <div id="adminBaseItems" style="margin-top:12px;"></div>
-
-          <h3>Donazione sangue (in Feria)</h3>
-          <div class="row2">
-            <input id="bloodPtsInput" type="number" value="2" />
-            <button id="btnSaveBloodPts" type="button" class="secondary" style="margin:0;">Salva Donazione</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Step 2 · Mansioni (Aggiungi, Modifica, Elimina)</h2>
-          <input id="taskName" type="text" placeholder="Nome mansione (es. Stacker, RTG, Ralla, ECH, TT)" />
-          <div class="row2">
-            <input id="taskPts" type="number" placeholder="Punti mansione" value="0" />
-            <label class="check" style="margin:0;">
-              <input id="taskSkipJobs" type="checkbox" />
-              <span>Salta Step 3 (vai a Step 4)</span>
-            </label>
-          </div>
-          <button id="btnAddTask" type="button">Salva Mansione</button>
-          <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
-          <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Lavori Base</button>
-          <div id="adminTasks" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="card">
-          <h2>Step 3 · Lavori per Mansione (Aggiungi, Modifica, Elimina)</h2>
-          <label for="jobTaskSelect">Mansione di riferimento</label>
-          <select id="jobTaskSelect"></select>
-          <div class="manual-row" style="margin-top:10px;">
-            <input id="jobItemName" type="text" placeholder="Nome lavoro (es. Ferrovia, Nave, Piazzale)" />
-            <input id="jobItemPts" type="number" placeholder="+/- pt" value="0" />
-            <button id="btnSaveJobForTask" type="button" class="mini-btn">Salva</button>
-          </div>
-          <button id="btnCancelEditJob" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Lavoro</button>
-          <div id="adminJobsForTask" style="margin-top:10px;"></div>
-        </div>
-
-        <div class="card">
-          <h2>Step 4 · Bonus / Malus Fissi Dedicati per Combinazione</h2>
-          <div class="row2">
-            <div>
-              <label for="comboBaseSelect">Turno / Voce</label>
-              <select id="comboBaseSelect"></select>
+        <!-- SEZIONE 1: IMPOSTAZIONI GENERALI -->
+        <details class="admin-acc">
+          <summary>⚙️ Impostazioni Generiche del Sito</summary>
+          <div class="acc-body">
+            <h3>Immagine / Sticker Header</h3>
+            <p class="muted">Immagine pulita accanto al titolo FANTAPORTO, visibile a tutti.</p>
+            <input id="headerStickerFile" type="file" accept="image/*" style="display:none;" />
+            <div class="actions-inline">
+              <button id="btnPickSticker" type="button" class="secondary mini-btn">Carica / Cambia immagine</button>
+              <button id="btnRemoveSticker" type="button" class="danger mini-btn">Rimuovi immagine</button>
             </div>
-            <div>
-              <label for="comboTaskSelect">Mansione (se Turno)</label>
-              <select id="comboTaskSelect"></select>
+
+            <h3>Gestione Giocatori</h3>
+            <div class="row2">
+              <input id="newPlayerName" type="text" placeholder="Nome giocatore" />
+              <button id="btnAddPlayer" type="button" style="margin:0;">Aggiungi</button>
             </div>
-          </div>
-          <label for="comboJobSelect">Lavoro (se presente)</label>
-          <select id="comboJobSelect"></select>
-          <div class="manual-row" style="margin-top:10px;">
-            <input id="comboModLabel" type="text" placeholder="Nome bonus/malus fisso" />
-            <input id="comboModPts" type="number" placeholder="+/- pt" value="0" />
-            <button id="btnAddComboMod" type="button" class="mini-btn">Aggiungi</button>
-          </div>
-          <div id="adminComboMods" style="margin-top:8px;"></div>
-        </div>
+            <div id="adminPlayers" style="margin-top:12px;"></div>
 
-        <div class="card">
-          <h2>Bonus / Malus Generici Fissi (validi per tutti)</h2>
-          <div class="manual-row" style="margin-top:8px;">
-            <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly" />
-            <input id="globalModPts" type="number" placeholder="+/- pt" value="0" />
-            <button id="btnAddGlobalMod" type="button" class="mini-btn">Salva</button>
+            <h3>Sicurezza PIN e Database</h3>
+            <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
+            <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
+            <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
+            <button id="btnWipeDb" type="button" class="danger">Svuota Mansioni + Storico su Firestore</button>
+            <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
           </div>
-          <button id="btnCancelEditGlobalMod" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Globale</button>
-          <div id="adminGlobalMods" style="margin-top:10px;"></div>
-        </div>
+        </details>
 
-        <div class="card">
-          <h2>Gestione Giocatori</h2>
-          <div class="row2">
-            <input id="newPlayerName" type="text" placeholder="Nome giocatore" />
-            <button id="btnAddPlayer" type="button" style="margin:0;">Aggiungi</button>
+        <!-- SEZIONE 2: COPPA E PREMI -->
+        <details class="admin-acc">
+          <summary>🏆 Gestione Coppa e Premi</summary>
+          <div class="acc-body">
+            <label for="cupNameInput">Nome della Coppa</label>
+            <div class="row2" style="margin-top:0;">
+              <input id="cupNameInput" type="text" placeholder="Es. Coppa Porto" />
+              <button id="btnSaveCupName" type="button" class="secondary" style="margin:0;">Salva nome Coppa</button>
+            </div>
+
+            <label>Immagine Coppa (visibile nella scheda Coppa solo se caricata)</label>
+            <input id="cupImageFile" type="file" accept="image/*" style="display:none;" />
+            <div class="actions-inline">
+              <button id="btnPickCupImage" type="button" class="secondary mini-btn">Carica / Cambia immagine Coppa</button>
+              <button id="btnRemoveCupImage" type="button" class="danger mini-btn">Rimuovi immagine Coppa</button>
+            </div>
+
+            <label class="check" style="margin-top:12px;">
+              <input id="cupTestAllDaysCheckbox" type="checkbox" />
+              <span>Modalità test Coppa (ignora il tetto settimanale di 2 scontri)</span>
+            </label>
+
+            <details class="acc-sub">
+              <summary>Recupero Settimana e Segnalazioni</summary>
+              <div class="acc-sub-body">
+                <div class="row2">
+                  <select id="adminRecoveryWeekSelect"></select>
+                  <button id="btnForceWeekRecovery" type="button" class="secondary" style="margin:0;">Forza recupero settimana</button>
+                </div>
+                <div id="adminRecoveryList" style="margin-top:8px;"></div>
+                <h3>Segnalazioni Bilanciamento Coppa</h3>
+                <div id="adminCupAlerts" class="muted">Nessuna segnalazione.</div>
+              </div>
+            </details>
+
+            <details class="acc-sub">
+              <summary>Catalogo Premi e Nuove Meccaniche (Crea / Modifica)</summary>
+              <div class="acc-sub-body">
+                <div class="row2">
+                  <input id="newPrizeLabel" type="text" placeholder="Nome premio (es. Jolly +3 / Scudo)" />
+                  <select id="newPrizeType">
+                    <option value="plus_custom">Bonus punti fisso (turno)</option>
+                    <option value="x2">Moltiplicatore x2 (turno)</option>
+                    <option value="star">Aggancio 🌟 / Scudo (classifica)</option>
+                    <option value="shield_self">Scudo 🛡️ immediato (+7gg)</option>
+                    <option value="steal_pts">Scippo punti (delta a scelta)</option>
+                    <option value="custom_note">Meccanica libera / Regola speciale</option>
+                  </select>
+                </div>
+                <div class="manual-row" style="margin-top:8px;">
+                  <input id="newPrizeDesc" type="text" placeholder="Descrizione o regola della meccanica" />
+                  <input id="newPrizePts" type="number" placeholder="Pt / Delta" value="5" />
+                  <button id="btnSavePrizeCatalog" type="button" class="mini-btn">+ Salva</button>
+                </div>
+                <button id="btnCancelEditPrize" type="button" class="secondary" style="display:none;">Annulla Modifica Premio</button>
+                <div id="adminPrizeCatalog" style="margin-top:10px;"></div>
+              </div>
+            </details>
+
+            <details class="acc-sub">
+              <summary>Assegnazione Vincitore Mensile e Partecipanti</summary>
+              <div class="acc-sub-body">
+                <div class="row2">
+                  <select id="adminAwardMonthSelect"></select>
+                  <select id="adminAwardPlayerSelect"></select>
+                </div>
+                <div class="row2">
+                  <select id="adminAwardPrizeSelect"></select>
+                  <button id="btnAdminAssignAward" type="button" style="margin:0;">Assegna / Conferma Premio</button>
+                </div>
+                <button id="btnAdminAutoAwardPrevMonth" type="button" class="secondary">Assegna Automatico Mese Precedente</button>
+                <div id="adminCupAwardsList" style="margin-top:10px;"></div>
+                <h3>Partecipanti Coppa</h3>
+                <div id="adminCupPlayers" style="margin-top:8px;"></div>
+              </div>
+            </details>
           </div>
-          <div id="adminPlayers" style="margin-top:12px;"></div>
-        </div>
+        </details>
 
-        <div class="card">
-          <h2>Sicurezza PIN e Database</h2>
-          <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN a 6 cifre" />
-          <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
-          <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
-          <button id="btnWipeDb" type="button" class="danger">Svuota Mansioni + Storico su Firestore</button>
-          <button id="btnLockAdmin" type="button" class="secondary">Blocca Admin</button>
-        </div>
+        <!-- SEZIONE 3: PUNTEGGI E LISTONE -->
+        <details class="admin-acc">
+          <summary>📊 Punteggi, Turni, Mansioni e Bonus/Malus</summary>
+          <div class="acc-body">
+            <details class="acc-sub">
+              <summary>Step 1 · Turni / Voci Base e Donazione</summary>
+              <div class="acc-sub-body">
+                <div class="row2">
+                  <input id="baseItemLabel" type="text" placeholder="Es. 1°turno, 2°turno, Feria" />
+                  <input id="baseItemPts" type="number" placeholder="Punti base" value="0" />
+                </div>
+                <div class="row2" style="align-items:center;">
+                  <select id="baseItemKind">
+                    <option value="turno">Turno (passa a Step 2 Mansione)</option>
+                    <option value="ferie">Feria (salta diretto a Step 4)</option>
+                    <option value="riposo">Riposo / Escluso (salta a Step 4)</option>
+                  </select>
+                  <label class="check" style="margin:0;">
+                    <input id="baseItemExcludeAvg" type="checkbox" />
+                    <span>Escludi da media</span>
+                  </label>
+                </div>
+                <button id="btnSaveBaseItem" type="button">Aggiungi Turno / Voce Base</button>
+                <button id="btnCancelEditBaseItem" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
+                <div id="adminBaseItems" style="margin-top:12px;"></div>
+                <h3>Donazione sangue (in Feria)</h3>
+                <div class="row2">
+                  <input id="bloodPtsInput" type="number" value="2" />
+                  <button id="btnSaveBloodPts" type="button" class="secondary" style="margin:0;">Salva Donazione</button>
+                </div>
+              </div>
+            </details>
+
+            <details class="acc-sub">
+              <summary>Step 2 · Mansioni</summary>
+              <div class="acc-sub-body">
+                <input id="taskName" type="text" placeholder="Nome mansione (es. Stacker, RTG, Ralla)" />
+                <div class="row2">
+                  <input id="taskPts" type="number" placeholder="Punti mansione" value="0" />
+                  <label class="check" style="margin:0;">
+                    <input id="taskSkipJobs" type="checkbox" />
+                    <span>Salta Step 3 (vai a Step 4)</span>
+                  </label>
+                </div>
+                <button id="btnAddTask" type="button">Salva Mansione</button>
+                <button id="btnCancelEditTask" type="button" class="secondary" style="display:none;">Annulla Modifica</button>
+                <button id="btnSeedTasks" type="button" class="secondary">Ripristina Mansioni e Lavori Base</button>
+                <div id="adminTasks" style="margin-top:12px;"></div>
+              </div>
+            </details>
+
+            <details class="acc-sub">
+              <summary>Step 3 · Lavori per Mansione</summary>
+              <div class="acc-sub-body">
+                <label for="jobTaskSelect">Mansione di riferimento</label>
+                <select id="jobTaskSelect"></select>
+                <div class="manual-row" style="margin-top:10px;">
+                  <input id="jobItemName" type="text" placeholder="Nome lavoro (es. Ferrovia, Nave)" />
+                  <input id="jobItemPts" type="number" placeholder="+/- pt" value="0" />
+                  <button id="btnSaveJobForTask" type="button" class="mini-btn">Salva</button>
+                </div>
+                <button id="btnCancelEditJob" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Lavoro</button>
+                <div id="adminJobsForTask" style="margin-top:10px;"></div>
+              </div>
+            </details>
+
+            <details class="acc-sub">
+              <summary>Step 4 · Bonus / Malus Dedicati e Generici</summary>
+              <div class="acc-sub-body">
+                <h3>Dedicati per Combinazione</h3>
+                <div class="row2">
+                  <div>
+                    <label for="comboBaseSelect">Turno / Voce</label>
+                    <select id="comboBaseSelect"></select>
+                  </div>
+                  <div>
+                    <label for="comboTaskSelect">Mansione (se Turno)</label>
+                    <select id="comboTaskSelect"></select>
+                  </div>
+                </div>
+                <label for="comboJobSelect">Lavoro (se presente)</label>
+                <select id="comboJobSelect"></select>
+                <div class="manual-row" style="margin-top:10px;">
+                  <input id="comboModLabel" type="text" placeholder="Nome bonus/malus fisso" />
+                  <input id="comboModPts" type="number" placeholder="+/- pt" value="0" />
+                  <button id="btnAddComboMod" type="button" class="mini-btn">Aggiungi</button>
+                </div>
+                <div id="adminComboMods" style="margin-top:8px;"></div>
+
+                <h3>Generici Fissi (validi per tutti)</h3>
+                <div class="manual-row" style="margin-top:8px;">
+                  <input id="globalModLabel" type="text" placeholder="Es. Ritardo / Jolly" />
+                  <input id="globalModPts" type="number" placeholder="+/- pt" value="0" />
+                  <button id="btnAddGlobalMod" type="button" class="mini-btn">Salva</button>
+                </div>
+                <button id="btnCancelEditGlobalMod" type="button" class="secondary" style="display:none; margin-top:4px;">Annulla Modifica Globale</button>
+                <div id="adminGlobalMods" style="margin-top:10px;"></div>
+              </div>
+            </details>
+          </div>
+        </details>
       </div>
     </section>
   </div>
@@ -688,9 +745,9 @@
     ];
 
     const DEFAULT_PRIZE_CATALOG = [
-      { id: "p_x2", type: "x2", pts: 0, label: "bonus x2", enabled: true, description: "Moltiplica x2 i punti di un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio." },
-      { id: "p_5pt", type: "plus5", pts: 5, label: "5pt.", enabled: true, description: "Aggiunge +5 punti su un solo turno a scelta entro 7 giorni. Non rimovibile se non da Admin dopo il salvataggio." },
-      { id: "p_star", type: "star", pts: 0, label: "🌟", enabled: true, description: "Aggancia chi ti precede in classifica senza sorpassarlo (valido 7 giorni). Se sei 1° solo diventa scudo; se sei pari al 1° crea scudo per entrambi." }
+      { id: "p_x2", type: "x2", pts: 0, label: "bonus x2", enabled: true, description: "Moltiplica x2 i punti di un solo turno a scelta entro 7 giorni." },
+      { id: "p_5pt", type: "plus_custom", pts: 5, label: "5pt.", enabled: true, description: "Aggiunge +5 punti su un solo turno a scelta entro 7 giorni." },
+      { id: "p_star", type: "star", pts: 0, label: "🌟", enabled: true, description: "Aggancia chi ti precede in classifica senza sorpassarlo (valido 7 giorni)." }
     ];
 
     const DEFAULT_BASE_ITEMS = [
@@ -792,7 +849,7 @@
 
     function renderFormStrip(form) {
       const lastFive = (form || []).slice(-5);
-      if (!lastFive.length) return `<span class="muted">Nessun scontro</span>`;
+      if (!lastFive.length) return `<span class="muted">—</span>`;
       return `<div class="form-strip">${lastFive.map(res => {
         const cls = res === "V" ? "v" : (res === "L" ? "l" : "n");
         const label = res === "V" ? "Vittoria" : (res === "L" ? "Sconfitta" : "Pareggio");
@@ -833,6 +890,7 @@
     let editingTaskId = null;
     let editingJobId = null;
     let editingGlobalModId = null;
+    let editingPrizeId = null;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -876,12 +934,21 @@
       const cat = Array.isArray(state.prizeCatalog) && state.prizeCatalog.length ? state.prizeCatalog : DEFAULT_PRIZE_CATALOG;
       return cat.map(p => ({
         id: p.id,
-        type: p.type || "plus5",
+        type: p.type === "plus5" ? "plus_custom" : (p.type || "plus_custom"),
         pts: Number(p.pts ?? (p.type === "plus5" ? 5 : 0)),
         label: String(p.label || "").trim() || "Premio",
         enabled: p.enabled !== false,
         description: String(p.description || "").trim()
       }));
+    }
+
+    function prizeTypeLabel(type, pts) {
+      if (type === "x2") return "x2 turno";
+      if (type === "plus_custom") return `${pts >= 0 ? "+" : ""}${pts} pt turno`;
+      if (type === "star") return "Aggancio 🌟";
+      if (type === "shield_self") return "Scudo 🛡️ +7gg";
+      if (type === "steal_pts") return `Scippo ${pts >= 0 ? "+" : ""}${pts} pt`;
+      return "Meccanica libera";
     }
 
     function getBaseItems() { return Array.isArray(state.baseItems) && state.baseItems.length ? state.baseItems : DEFAULT_BASE_ITEMS; }
@@ -1008,9 +1075,7 @@
           lastByePlayer = byePlayer;
           const curBye = (monthByeCount.get(`${mk}|${byePlayer}`) || 0) + 1;
           monthByeCount.set(`${mk}|${byePlayer}`, curBye);
-          if (curBye > 1) {
-            alerts.push(`${mk}: ${byePlayer} ha superato 1 riposo mensile (${curBye}).`);
-          }
+          if (curBye > 1) alerts.push(`${mk}: ${byePlayer} ha superato 1 riposo mensile (${curBye}).`);
         }
 
         const active = roster.filter(p => p !== byePlayer);
@@ -1034,7 +1099,6 @@
 
         pairs.forEach(({ a, b, pairKey }) => {
           if (usedToday.has(a) || usedToday.has(b)) return;
-
           const capA = a === byePlayer ? 1 : 2;
           const capB = b === byePlayer ? 1 : 2;
           const wA = weekMatchCount.get(`${wk}|${a}`) || 0;
@@ -1100,14 +1164,7 @@
         return a[0].localeCompare(b[0], "it");
       });
 
-      return {
-        roster,
-        weeks,
-        ranking,
-        summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)),
-        standByItems,
-        alerts
-      };
+      return { roster, weeks, ranking, summaries: summaries.sort((a, b) => b.dayKey.localeCompare(a.dayKey)), standByItems, alerts };
     }
 
     function populateCupMonthFilter(logs) {
@@ -1204,10 +1261,24 @@
         : model.ranking.map(([name, s], idx) => {
             const pObj = players.find(p => p.name.toLowerCase() === name.toLowerCase());
             const avatar = pObj?.avatarUrl ? `<img src="${pObj.avatarUrl}" alt="" />` : name.slice(0, 2).toUpperCase();
-            return `<div class="list-item"><div class="player-row">${renderRankBadge(idx)}<div class="avatar">${avatar}</div><div><strong>${name}</strong>${renderFormStrip(s.form)}</div></div><div class="rank-meta"><div class="pts">${s.tablePts} pt</div><div class="muted">${s.wins}V · ${s.draws}N · ${s.losses}L · ${s.matches} match</div></div></div>`;
+            return `
+              <div class="list-item">
+                <div class="player-row">
+                  ${renderRankBadge(idx)}
+                  <div class="avatar">${avatar}</div>
+                  <div><strong>${name}</strong><div class="muted">${s.wins}V · ${s.draws}N · ${s.losses}L · ${s.matches} match</div></div>
+                </div>
+                <div class="rank-meta">
+                  <div class="rank-meta-top">
+                    ${renderFormStrip(s.form)}
+                    <span class="pts">${s.tablePts} pt</span>
+                  </div>
+                </div>
+              </div>
+            `;
           }).join("");
 
-      el("cupPrizeCatalogList").innerHTML = getPrizeCatalog().map(p => `<div class="list-item"><div><strong>${p.label}</strong> ${p.enabled ? "" : `<span class="pill">Disattivato</span>`}<div class="muted">${p.description}</div></div></div>`).join("");
+      el("cupPrizeCatalogList").innerHTML = getPrizeCatalog().map(p => `<div class="list-item"><div><strong>${p.label}</strong> <span class="pill">${prizeTypeLabel(p.type, p.pts)}</span> ${p.enabled ? "" : `<span class="pill">Disattivato</span>`}<div class="muted">${p.description}</div></div></div>`).join("");
 
       const awards = (state.cupAwards || []).filter(a => !a.revoked).slice().reverse();
       el("cupAwardsList").innerHTML = awards.length ? awards.map(a => {
@@ -1279,7 +1350,7 @@
       if (!baseItem) return { ready: false, showStep2: false, showStep3: false, showStep4: false, total: 0 };
       const targetPlayer = getActiveTargetPlayerForLog();
       const dayKey = el("logDayKey").value || todayKey();
-      const availableAwards = targetPlayer ? getActiveAwardsForPlayer(targetPlayer.id, dayKey).filter(a => a.prizeType === "x2" || a.prizeType === "plus5") : [];
+      const availableAwards = targetPlayer ? getActiveAwardsForPlayer(targetPlayer.id, dayKey).filter(a => a.prizeType === "x2" || a.prizeType === "plus_custom" || a.prizeType === "plus5") : [];
       const chosenAward = availableAwards.find(a => a.id === selectedAwardId) || null;
       const calcWithAward = (baseSum, addSum) => {
         const raw = baseSum + addSum;
@@ -1486,9 +1557,34 @@
 
     function renderAdminPrizes(players, logs) {
       const catalog = getPrizeCatalog();
-      el("adminPrizeCatalog").innerHTML = catalog.map(p => `<div class="list-item"><div><strong>${p.label}</strong> <span class="muted">(${p.type}${p.type === "plus5" ? ` ${p.pts >= 0 ? "+" : ""}${p.pts}pt` : ""})</span><div class="muted">${p.description}</div></div><div class="actions-inline"><button type="button" class="secondary mini-btn" data-toggle-prize="${p.id}">${p.enabled ? "Disattiva" : "Attiva"}</button>${!["p_x2", "p_5pt", "p_star"].includes(p.id) ? `<button type="button" class="danger mini-btn" data-del-prize="${p.id}">✕</button>` : ""}</div></div>`).join("");
+      el("adminPrizeCatalog").innerHTML = catalog.map(p => `
+        <div class="list-item">
+          <div>
+            <strong>${p.label}</strong> <span class="pill">${prizeTypeLabel(p.type, p.pts)}</span> ${p.enabled ? "" : `<span class="pill">Disattivato</span>`}
+            <div class="muted">${p.description}</div>
+          </div>
+          <div class="actions-inline">
+            <button type="button" class="secondary mini-btn" data-edit-prize="${p.id}">Modifica</button>
+            <button type="button" class="secondary mini-btn" data-toggle-prize="${p.id}">${p.enabled ? "Disattiva" : "Attiva"}</button>
+            ${!["p_x2", "p_5pt", "p_star"].includes(p.id) ? `<button type="button" class="danger mini-btn" data-del-prize="${p.id}">✕</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      el("adminPrizeCatalog").querySelectorAll("[data-edit-prize]").forEach(btn => btn.onclick = () => {
+        const p = catalog.find(x => x.id === btn.dataset.editPrize);
+        if (!p) return;
+        editingPrizeId = p.id;
+        el("newPrizeLabel").value = p.label;
+        el("newPrizeType").value = p.type;
+        el("newPrizeDesc").value = p.description;
+        el("newPrizePts").value = p.pts;
+        el("btnSavePrizeCatalog").textContent = "Aggiorna";
+        el("btnCancelEditPrize").style.display = "block";
+      });
       el("adminPrizeCatalog").querySelectorAll("[data-toggle-prize]").forEach(btn => btn.onclick = async () => { state.prizeCatalog = getPrizeCatalog().map(p => p.id === btn.dataset.togglePrize ? { ...p, enabled: !p.enabled } : p); await saveState(); });
       el("adminPrizeCatalog").querySelectorAll("[data-del-prize]").forEach(btn => btn.onclick = async () => { state.prizeCatalog = getPrizeCatalog().filter(p => p.id !== btn.dataset.delPrize); await saveState(); });
+
       const months = Array.from(new Set(logs.map(extractDayKey).filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk)).map(dk => dk.slice(0, 7)))).sort().reverse();
       const prevM = el("adminAwardMonthSelect").value;
       el("adminAwardMonthSelect").innerHTML = months.length ? months.map(m => `<option value="${m}">${m}</option>`).join("") : `<option value="${todayKey().slice(0, 7)}">${todayKey().slice(0, 7)}</option>`;
@@ -1504,6 +1600,33 @@
       el("adminCupAwardsList").querySelectorAll("[data-revoke-award]").forEach(btn => btn.onclick = async () => { state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.revokeAward ? { ...a, revoked: true } : a); await saveState(); });
       el("adminCupAwardsList").querySelectorAll("[data-restore-award]").forEach(btn => btn.onclick = async () => { state.cupAwards = (state.cupAwards || []).map(a => a.id === btn.dataset.restoreAward ? { ...a, revoked: false } : a); await saveState(); });
     }
+
+    el("btnCancelEditPrize").onclick = () => {
+      editingPrizeId = null;
+      el("newPrizeLabel").value = "";
+      el("newPrizeDesc").value = "";
+      el("newPrizePts").value = 5;
+      el("newPrizeType").value = "plus_custom";
+      el("btnSavePrizeCatalog").textContent = "+ Salva";
+      el("btnCancelEditPrize").style.display = "none";
+    };
+
+    el("btnSavePrizeCatalog").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const label = el("newPrizeLabel").value.trim();
+      const type = el("newPrizeType").value;
+      const description = el("newPrizeDesc").value.trim() || `Meccanica: ${prizeTypeLabel(type, Number(el("newPrizePts").value || 0))}.`;
+      const pts = Number(el("newPrizePts").value || 0);
+      if (!label) return alert("Inserisci il nome del premio.");
+      const cur = getPrizeCatalog();
+      if (editingPrizeId) {
+        state.prizeCatalog = cur.map(p => p.id === editingPrizeId ? { ...p, label, type, description, pts } : p);
+      } else {
+        state.prizeCatalog = [...cur, { id: "pr_" + Date.now(), type, pts, label, enabled: true, description }];
+      }
+      el("btnCancelEditPrize").click();
+      await saveState();
+    };
 
     function render() {
       if (state.headerStickerUrl) { el("headerStickerImg").src = state.headerStickerUrl; el("headerStickerBox").classList.add("show"); }
@@ -1526,9 +1649,11 @@
       if (myPlayer && document.activeElement !== el("myRenameInput")) el("myRenameInput").value = myPlayer.name;
 
       const today = todayKey();
-      const myStarAwards = myPlayer ? getActiveAwardsForPlayer(myPlayer.id, today).filter(a => a.prizeType === "star") : [];
-      if (myPlayer && myStarAwards.length) { el("myStarRewardCard").style.display = "block"; el("myStarRewardInfo").textContent = `Hai 🌟 disponibile (scade il ${myStarAwards[0].expiresAtDayKey}). Puoi usarlo ora per agganciare chi ti precede o attivare lo scudo.`; }
-      else { el("myStarRewardCard").style.display = "none"; }
+      const myStarAwards = myPlayer ? getActiveAwardsForPlayer(myPlayer.id, today).filter(a => a.prizeType === "star" || a.prizeType === "shield_self" || a.prizeType === "steal_pts") : [];
+      if (myPlayer && myStarAwards.length) {
+        el("myStarRewardCard").style.display = "block";
+        el("myStarRewardInfo").textContent = `Hai un premio attivo (${myStarAwards[0].prizeLabel}, scade il ${myStarAwards[0].expiresAtDayKey}). Puoi usarlo ora sulla classifica.`;
+      } else { el("myStarRewardCard").style.display = "none"; }
 
       el("adminPlayerSelectWrap").style.display = isAdmin ? "block" : "none";
       if (isAdmin) {
@@ -1583,22 +1708,37 @@
       document.querySelectorAll("[data-del-player]").forEach(btn => btn.onclick = async () => { state.players = players.filter(x => x.id !== btn.dataset.delPlayer); state.cupPlayerIds = (state.cupPlayerIds || []).filter(id => id !== btn.dataset.delPlayer); await saveState(); });
     }
 
-    el("btnAddPrizeCatalog").onclick = async () => {
-      if (!isAdmin) return alert("Solo Admin.");
-      const label = el("newPrizeLabel").value.trim(), type = el("newPrizeType").value, description = el("newPrizeDesc").value.trim() || "Premio personalizzato Coppa (valido 7 giorni).", pts = Number(el("newPrizePts").value || 0);
-      if (!label) return alert("Inserisci il nome del premio.");
-      state.prizeCatalog = [...getPrizeCatalog(), { id: "pr_" + Date.now(), type, pts, label, enabled: true, description }];
-      el("newPrizeLabel").value = ""; el("newPrizeDesc").value = ""; el("newPrizePts").value = 5; await saveState();
-    };
-
     el("btnUseStarReward").onclick = async () => {
       const myPlayer = getMyPlayer(); if (!currentUser || !myPlayer) return;
-      const today = todayKey(), award = getActiveAwardsForPlayer(myPlayer.id, today).find(a => a.prizeType === "star");
-      if (!award) return alert("Nessun premio 🌟 attivo.");
+      const today = todayKey();
+      const award = getActiveAwardsForPlayer(myPlayer.id, today).find(a => a.prizeType === "star" || a.prizeType === "shield_self" || a.prizeType === "steal_pts");
+      if (!award) return alert("Nessun premio classifica attivo.");
       const { totals } = computeChampionshipTotals(state.players || [], state.logs || []);
       const activeShields = getActiveShieldPlayerIds(today);
       const ranked = [...(state.players || [])].sort((a, b) => (totals[b.id] || 0) - (totals[a.id] || 0));
       const idx = ranked.findIndex(p => p.id === myPlayer.id), myPts = totals[myPlayer.id] || 0, topPts = ranked[0] ? (totals[ranked[0].id] || 0) : myPts;
+
+      if (award.prizeType === "shield_self") {
+        state.starShields = [...(state.starShields || []), { id: "sh_" + Date.now(), playerId: myPlayer.id, expiresAtDayKey: addDaysKey(today, 7), consumed: false }];
+        state.cupAwards = (state.cupAwards || []).map(a => a.id === award.id ? { ...a, consumed: true } : a);
+        await saveState(); return alert("Scudo 🛡️ attivato per 7 giorni!");
+      }
+      if (award.prizeType === "steal_pts") {
+        if (idx <= 0) return alert("Sei già in testa alla classifica.");
+        const targetAbove = ranked[idx - 1];
+        const delta = Math.max(1, Number(award.prizePts || 3));
+        state.cupAwards = (state.cupAwards || []).map(a => a.id === award.id ? { ...a, consumed: true } : a);
+        if (activeShields.has(targetAbove.id)) {
+          state.starShields = (state.starShields || []).map(s => s.playerId === targetAbove.id ? { ...s, consumed: true } : s);
+          await saveState(); return alert(`${targetAbove.name} aveva lo scudo 🛡️! Scippo bloccato.`);
+        }
+        state.starAdjustments = [
+          ...(state.starAdjustments || []),
+          { id: "sa_" + Date.now() + "_a", playerId: myPlayer.id, delta, targetPlayerName: targetAbove.name, awardId: award.id, revoked: false },
+          { id: "sa_" + Date.now() + "_b", playerId: targetAbove.id, delta: -delta, targetPlayerName: myPlayer.name, awardId: award.id, revoked: false }
+        ];
+        await saveState(); return alert(`Hai spostato ${delta} pt da ${targetAbove.name} a ${myPlayer.name}!`);
+      }
       if (idx === 0 || myPts === topPts) {
         const tiedLeaders = ranked.filter(p => (totals[p.id] || 0) === topPts), exp = addDaysKey(today, 7);
         state.starShields = [...(state.starShields || []), ...tiedLeaders.map(p => ({ id: "sh_" + Date.now() + "_" + p.id, playerId: p.id, expiresAtDayKey: exp, consumed: false }))];
