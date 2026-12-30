@@ -525,8 +525,13 @@
             <button id="btnChangePin" type="button" class="secondary">Aggiorna PIN</button>
 
             <div class="step-box">
-              <div class="step-head"><span class="step-title">Ricalcolo retroattivo storico da listino</span><span class="step-note">Sicuro con anteprima</span></div>
-              <p class="muted" style="margin:0 0 8px;">Riallinea i punteggi dei turni salvati ai valori correnti di Turni, Mansioni, Lavori, Donazione e Bonus/Malus fissi (mantenendo i manuali e riapplicando i premi Coppa).</p>
+              <div class="step-head"><span class="step-title">Ricalcolo retroattivo storico da listino</span><span class="step-note">Reversibile con snapshot</span></div>
+              <p class="muted" style="margin:0 0 8px;">Riallinea i punteggi dei turni salvati ai valori correnti di Turni, Mansioni, Lavori, Donazione e Bonus/Malus fissi. Prima di applicare viene salvato uno snapshot di rollback su Firestore.</p>
+              <div class="actions-inline" style="margin-bottom:8px;">
+                <button id="btnExportBackupJson" type="button" class="secondary mini-btn">Esporta backup JSON</button>
+                <button id="btnRestoreLastRecalc" type="button" class="secondary mini-btn" style="display:none;">Ripristina ultimo ricalcolo</button>
+              </div>
+              <div id="backupStatusText" class="muted" style="margin-bottom:8px;">Nessun snapshot di rollback salvato.</div>
               <div class="row2" style="margin-top:0;">
                 <select id="recalcMonthSelect">
                   <option value="ALL">Tutti i mesi</option>
@@ -534,7 +539,7 @@
                 <button id="btnPreviewRecalc" type="button" class="secondary" style="margin:0;">Calcola anteprima</button>
               </div>
               <div id="recalcPreviewBox" class="preview-panel" style="display:none;"></div>
-              <button id="btnApplyRecalc" type="button" style="display:none;">Applica ricalcolo allo storico</button>
+              <button id="btnApplyRecalc" type="button" style="display:none;">Salva snapshot e applica ricalcolo</button>
             </div>
 
             <button id="btnResetPoints" type="button" class="danger">Azzera Punti e Storico (Mantieni Giocatori e Listone)</button>
@@ -762,7 +767,7 @@
       adminPin: "123456", headerStickerUrl: "", cupName: "Trofeo Coppa", cupImageUrl: "", cupTestAllDays: false,
       cupPlayerIds: [], cupRecoveryWeeks: [], prizeCatalog: DEFAULT_PRIZE_CATALOG, cupAwards: [],
       starAdjustments: [], starShields: [], baseItems: DEFAULT_BASE_ITEMS, bloodDonationPts: 2,
-      players: [], logs: [], tasks: DEFAULT_TASKS, comboMods: {}, modifiers: []
+      players: [], logs: [], tasks: DEFAULT_TASKS, comboMods: {}, modifiers: [], lastLogsBackup: null
     };
 
     const LOCK_HOURS = 48;
@@ -908,6 +913,52 @@
     }
     function isLogExcludedFromAvg(logItem) { return logItem.excludeAvg !== undefined ? Boolean(logItem.excludeAvg) : logItem.baseMode === "riposo"; }
 
+    function renderBackupStatus() {
+      const backup = state.lastLogsBackup;
+      const btnRestore = el("btnRestoreLastRecalc");
+      const statusEl = el("backupStatusText");
+      if (!backup || !Array.isArray(backup.logs)) {
+        btnRestore.style.display = "none";
+        statusEl.textContent = "Nessun snapshot di rollback salvato.";
+        return;
+      }
+      const when = backup.savedAt ? new Date(backup.savedAt).toLocaleString("it-IT") : "data sconosciuta";
+      const scope = backup.monthFilter && backup.monthFilter !== "ALL" ? `mese ${backup.monthFilter}` : "tutto lo storico";
+      btnRestore.style.display = "inline-block";
+      statusEl.textContent = `Snapshot disponibile: ${when} (${backup.logs.length} reg, ${scope}).`;
+    }
+
+    el("btnExportBackupJson").onclick = () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: "FANTAPORTO",
+        state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fantaporto-backup-${todayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    el("btnRestoreLastRecalc").onclick = async () => {
+      if (!isAdmin) return alert("Solo Admin.");
+      const backup = state.lastLogsBackup;
+      if (!backup || !Array.isArray(backup.logs)) return alert("Nessuno snapshot disponibile.");
+      if (!confirm(`Ripristinare ${backup.logs.length} registrazioni dallo snapshot del ${new Date(backup.savedAt || Date.now()).toLocaleString("it-IT")}?`)) return;
+      state.logs = structuredClone(backup.logs);
+      pendingRecalcChanges = null;
+      el("btnApplyRecalc").style.display = "none";
+      el("recalcPreviewBox").style.display = "none";
+      await saveState();
+      alert("Storico ripristinato allo snapshot precedente!");
+    };
+
     function recomputeLogEntry(logItem) {
       const base = getBaseItems().find(b => b.id === logItem.baseId);
       const task = getTasks().find(t => t.id === logItem.taskId);
@@ -995,7 +1046,13 @@
 
     el("btnApplyRecalc").onclick = async () => {
       if (!isAdmin || !pendingRecalcChanges?.length) return;
-      if (!confirm(`Applicare il ricalcolo a ${pendingRecalcChanges.length} registrazioni su Firestore?`)) return;
+      const monthFilter = el("recalcMonthSelect").value || "ALL";
+      if (!confirm(`Salvare uno snapshot di rollback e applicare il ricalcolo a ${pendingRecalcChanges.length} registrazioni su Firestore?`)) return;
+      state.lastLogsBackup = {
+        savedAt: Date.now(),
+        monthFilter,
+        logs: structuredClone(state.logs || [])
+      };
       const mapById = new Map(pendingRecalcChanges.map(c => [c.id, c]));
       state.logs = (state.logs || []).map(l => {
         const ch = mapById.get(l.id);
@@ -1004,9 +1061,9 @@
       });
       pendingRecalcChanges = null;
       el("btnApplyRecalc").style.display = "none";
-      el("recalcPreviewBox").innerHTML = `<div class="muted">Ricalcolo salvato su Firestore.</div>`;
+      el("recalcPreviewBox").innerHTML = `<div class="muted">Snapshot salvato e ricalcolo applicato su Firestore.</div>`;
       await saveState();
-      alert("Storico ricalcolato con successo!");
+      alert("Snapshot salvato e storico ricalcolato!");
     };
 
     function buildLogDetailChips(l) {
@@ -1394,6 +1451,7 @@
 
       const baseItems = getBaseItems(), players = state.players || [], logs = state.logs || [], tasks = getTasks(), globalMods = getGlobalModifiers(), myPlayer = getMyPlayer();
       renderRecalcMonthOptions(logs);
+      renderBackupStatus();
       const selectedCupIds = Array.isArray(state.cupPlayerIds) && state.cupPlayerIds.length ? new Set(state.cupPlayerIds) : new Set(players.map(p => p.id));
       el("adminCupPlayers").innerHTML = players.length ? players.map(p => `<label class="check" style="margin-bottom:6px;"><input type="checkbox" data-cup-player="${p.id}" ${selectedCupIds.has(p.id) ? "checked" : ""} /><span>${p.name}</span></label>`).join("") : `<div class="muted">Nessun giocatore nell'app: la Coppa userà l'elenco predefinito di 9 nomi.</div>`;
       el("adminCupPlayers").querySelectorAll("[data-cup-player]").forEach(chk => chk.onchange = async () => { state.cupPlayerIds = Array.from(el("adminCupPlayers").querySelectorAll("[data-cup-player]:checked")).map(i => i.dataset.cupPlayer); await saveState(); });
